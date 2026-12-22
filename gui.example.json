@@ -1,0 +1,19 @@
+{
+  "fix_config": "config.json",
+  "desk_url": "wss://desk.testnet.curated.finance",
+  "desk_seed_file": "secrets/desk.seed",
+  "chain_key_file": "secrets/chain.key",
+  "expected_mm_id": 0,
+  "expected_evm": "REPLACE_REGISTERED_EVM_ADDRESS",
+  "owner": "REPLACE_REGISTERED_CURA_ADDRESS",
+  "network": {
+    "rpc_url": "https://rpc.testnet.curated.finance",
+    "chain_id": 111111111111,
+    "spot_contract": "0x3e361746f0c253b03586e11d9ebe5e54533188c4",
+    "pool_owner": "0xcae88854b09431e80804d4df6be938a3695bf1d2"
+  },
+  "price_sources": {
+    "allow_daily_reference": false,
+    "pyth_api_key_file": null
+  }
+}

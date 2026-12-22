@@ -1,0 +1,609 @@
+{
+  "observed_date": "2026-12-20",
+  "timezone": "Asia/Hong_Kong",
+  "source_url": "https://feat-82-app-fix-curated-web-feat-dev.matt-5c7.workers.dev/en/apps",
+  "evidence": "Visible All Markets lists in each app; descriptions are stale and were not used as listings. Market IDs must be resolved through FIX x/y.",
+  "app_listing_count": 45,
+  "unique_pair_count": 42,
+  "apps": [
+    {
+      "name": "NStand",
+      "app_id": "0xcf7e69d6ebd743528254d27fd451ca2500000000000000000000000000000000",
+      "url": "https://feat-82-app-fix-curated-web-feat-dev.matt-5c7.workers.dev/en/exchanges/0xcf7e69d6ebd743528254d27fd451ca2500000000000000000000000000000000",
+      "pairs": [
+        "US1M/USDT",
+        "US1M/USDC",
+        "US3M/USDT",
+        "US3M/USDC",
+        "US6M/USDT",
+        "US6M/USDC",
+        "US2Y/USDT",
+        "US2Y/USDC",
+        "US5Y/USDT",
+        "US5Y/USDC",
+        "US10Y/USDT",
+        "US10Y/USDC",
+        "US30Y/USDT",
+        "US30Y/USDC"
+      ]
+    },
+    {
+      "name": "Maple",
+      "app_id": "0x7b98a16881a6470198e072e1597ad01800000000000000000000000000000000",
+      "url": "https://feat-82-app-fix-curated-web-feat-dev.matt-5c7.workers.dev/en/exchanges/0x7b98a16881a6470198e072e1597ad01800000000000000000000000000000000",
+      "pairs": [
+        "BTC/USDT",
+        "ETH/USDT",
+        "BNB/USDT",
+        "SOL/USDT",
+        "XRP/USDT"
+      ]
+    },
+    {
+      "name": "Covalent",
+      "app_id": "0xd1fb5bfe229d4b7db7370a7ccf308cf700000000000000000000000000000000",
+      "url": "https://feat-82-app-fix-curated-web-feat-dev.matt-5c7.workers.dev/en/exchanges/0xd1fb5bfe229d4b7db7370a7ccf308cf700000000000000000000000000000000",
+      "pairs": [
+        "SUI/USDT",
+        "TIA/USDT",
+        "AVAX/USDT",
+        "SEI/USDT",
+        "DOT/USDT",
+        "NEAR/USDT"
+      ]
+    },
+    {
+      "name": "Wallet Hub",
+      "app_id": "0x9f96e8a1af9e4183acd8da36e07faab600000000000000000000000000000000",
+      "url": "https://feat-82-app-fix-curated-web-feat-dev.matt-5c7.workers.dev/en/exchanges/0x9f96e8a1af9e4183acd8da36e07faab600000000000000000000000000000000",
+      "pairs": [
+        "DOGE/USDT",
+        "SHIB/USDT",
+        "PEPE/USDT",
+        "TRX/USDT",
+        "ADA/USDT",
+        "BCH/USDT",
+        "LTC/USDT"
+      ]
+    },
+    {
+      "name": "ATrade",
+      "app_id": "0x32f4dc840df34544b6f7264e772547b400000000000000000000000000000000",
+      "url": "https://feat-82-app-fix-curated-web-feat-dev.matt-5c7.workers.dev/en/exchanges/0x32f4dc840df34544b6f7264e772547b400000000000000000000000000000000",
+      "pairs": [
+        "EUR/USD",
+        "EUR/JPY",
+        "EUR/GBP",
+        "EUR/CHF",
+        "EUR/CNY",
+        "EUR/HKD",
+        "EUR/AUD"
+      ]
+    },
+    {
+      "name": "MATIC",
+      "app_id": "0xfde29c8ab9804616959f6ec0155d301300000000000000000000000000000000",
+      "url": "https://feat-82-app-fix-curated-web-feat-dev.matt-5c7.workers.dev/en/exchanges/0xfde29c8ab9804616959f6ec0155d301300000000000000000000000000000000",
+      "pairs": [
+        "BTC/USDT",
+        "BTC/USDC",
+        "ETH/USDT",
+        "ETH/USDC",
+        "BNB/USDT",
+        "BNB/USDC"
+      ]
+    }
+  ],
+  "markets": [
+    {
+      "symbol": "us1m_usdt",
+      "pair": "US1M/USDT",
+      "market_type": 0,
+      "market_id": null,
+      "apps": [
+        "NStand"
+      ],
+      "source_urls": [
+        "https://feat-82-app-fix-curated-web-feat-dev.matt-5c7.workers.dev/en/exchanges/0xcf7e69d6ebd743528254d27fd451ca2500000000000000000000000000000000/trade/spot/US1M-USDT"
+      ]
+    },
+    {
+      "symbol": "us1m_usdc",
+      "pair": "US1M/USDC",
+      "market_type": 0,
+      "market_id": null,
+      "apps": [
+        "NStand"
+      ],
+      "source_urls": [
+        "https://feat-82-app-fix-curated-web-feat-dev.matt-5c7.workers.dev/en/exchanges/0xcf7e69d6ebd743528254d27fd451ca2500000000000000000000000000000000/trade/spot/US1M-USDC"
+      ]
+    },
+    {
+      "symbol": "us3m_usdt",
+      "pair": "US3M/USDT",
+      "market_type": 0,
+      "market_id": null,
+      "apps": [
+        "NStand"
+      ],
+      "source_urls": [
+        "https://feat-82-app-fix-curated-web-feat-dev.matt-5c7.workers.dev/en/exchanges/0xcf7e69d6ebd743528254d27fd451ca2500000000000000000000000000000000/trade/spot/US3M-USDT"
+      ]
+    },
+    {
+      "symbol": "us3m_usdc",
+      "pair": "US3M/USDC",
+      "market_type": 0,
+      "market_id": null,
+      "apps": [
+        "NStand"
+      ],
+      "source_urls": [
+        "https://feat-82-app-fix-curated-web-feat-dev.matt-5c7.workers.dev/en/exchanges/0xcf7e69d6ebd743528254d27fd451ca2500000000000000000000000000000000/trade/spot/US3M-USDC"
+      ]
+    },
+    {
+      "symbol": "us6m_usdt",
+      "pair": "US6M/USDT",
+      "market_type": 0,
+      "market_id": null,
+      "apps": [
+        "NStand"
+      ],
+      "source_urls": [
+        "https://feat-82-app-fix-curated-web-feat-dev.matt-5c7.workers.dev/en/exchanges/0xcf7e69d6ebd743528254d27fd451ca2500000000000000000000000000000000/trade/spot/US6M-USDT"
+      ]
+    },
+    {
+      "symbol": "us6m_usdc",
+      "pair": "US6M/USDC",
+      "market_type": 0,
+      "market_id": null,
+      "apps": [
+        "NStand"
+      ],
+      "source_urls": [
+        "https://feat-82-app-fix-curated-web-feat-dev.matt-5c7.workers.dev/en/exchanges/0xcf7e69d6ebd743528254d27fd451ca2500000000000000000000000000000000/trade/spot/US6M-USDC"
+      ]
+    },
+    {
+      "symbol": "us2y_usdt",
+      "pair": "US2Y/USDT",
+      "market_type": 0,
+      "market_id": null,
+      "apps": [
+        "NStand"
+      ],
+      "source_urls": [
+        "https://feat-82-app-fix-curated-web-feat-dev.matt-5c7.workers.dev/en/exchanges/0xcf7e69d6ebd743528254d27fd451ca2500000000000000000000000000000000/trade/spot/US2Y-USDT"
+      ]
+    },
+    {
+      "symbol": "us2y_usdc",
+      "pair": "US2Y/USDC",
+      "market_type": 0,
+      "market_id": null,
+      "apps": [
+        "NStand"
+      ],
+      "source_urls": [
+        "https://feat-82-app-fix-curated-web-feat-dev.matt-5c7.workers.dev/en/exchanges/0xcf7e69d6ebd743528254d27fd451ca2500000000000000000000000000000000/trade/spot/US2Y-USDC"
+      ]
+    },
+    {
+      "symbol": "us5y_usdt",
+      "pair": "US5Y/USDT",
+      "market_type": 0,
+      "market_id": null,
+      "apps": [
+        "NStand"
+      ],
+      "source_urls": [
+        "https://feat-82-app-fix-curated-web-feat-dev.matt-5c7.workers.dev/en/exchanges/0xcf7e69d6ebd743528254d27fd451ca2500000000000000000000000000000000/trade/spot/US5Y-USDT"
+      ]
+    },
+    {
+      "symbol": "us5y_usdc",
+      "pair": "US5Y/USDC",
+      "market_type": 0,
+      "market_id": null,
+      "apps": [
+        "NStand"
+      ],
+      "source_urls": [
+        "https://feat-82-app-fix-curated-web-feat-dev.matt-5c7.workers.dev/en/exchanges/0xcf7e69d6ebd743528254d27fd451ca2500000000000000000000000000000000/trade/spot/US5Y-USDC"
+      ]
+    },
+    {
+      "symbol": "us10y_usdt",
+      "pair": "US10Y/USDT",
+      "market_type": 0,
+      "market_id": null,
+      "apps": [
+        "NStand"
+      ],
+      "source_urls": [
+        "https://feat-82-app-fix-curated-web-feat-dev.matt-5c7.workers.dev/en/exchanges/0xcf7e69d6ebd743528254d27fd451ca2500000000000000000000000000000000/trade/spot/US10Y-USDT"
+      ]
+    },
+    {
+      "symbol": "us10y_usdc",
+      "pair": "US10Y/USDC",
+      "market_type": 0,
+      "market_id": null,
+      "apps": [
+        "NStand"
+      ],
+      "source_urls": [
+        "https://feat-82-app-fix-curated-web-feat-dev.matt-5c7.workers.dev/en/exchanges/0xcf7e69d6ebd743528254d27fd451ca2500000000000000000000000000000000/trade/spot/US10Y-USDC"
+      ]
+    },
+    {
+      "symbol": "us30y_usdt",
+      "pair": "US30Y/USDT",
+      "market_type": 0,
+      "market_id": null,
+      "apps": [
+        "NStand"
+      ],
+      "source_urls": [
+        "https://feat-82-app-fix-curated-web-feat-dev.matt-5c7.workers.dev/en/exchanges/0xcf7e69d6ebd743528254d27fd451ca2500000000000000000000000000000000/trade/spot/US30Y-USDT"
+      ]
+    },
+    {
+      "symbol": "us30y_usdc",
+      "pair": "US30Y/USDC",
+      "market_type": 0,
+      "market_id": null,
+      "apps": [
+        "NStand"
+      ],
+      "source_urls": [
+        "https://feat-82-app-fix-curated-web-feat-dev.matt-5c7.workers.dev/en/exchanges/0xcf7e69d6ebd743528254d27fd451ca2500000000000000000000000000000000/trade/spot/US30Y-USDC"
+      ]
+    },
+    {
+      "symbol": "btc_usdt",
+      "pair": "BTC/USDT",
+      "market_type": 0,
+      "market_id": null,
+      "apps": [
+        "Maple",
+        "MATIC"
+      ],
+      "source_urls": [
+        "https://feat-82-app-fix-curated-web-feat-dev.matt-5c7.workers.dev/en/exchanges/0x7b98a16881a6470198e072e1597ad01800000000000000000000000000000000/trade/spot/BTC-USDT",
+        "https://feat-82-app-fix-curated-web-feat-dev.matt-5c7.workers.dev/en/exchanges/0xfde29c8ab9804616959f6ec0155d301300000000000000000000000000000000/trade/spot/BTC-USDT"
+      ]
+    },
+    {
+      "symbol": "eth_usdt",
+      "pair": "ETH/USDT",
+      "market_type": 0,
+      "market_id": null,
+      "apps": [
+        "Maple",
+        "MATIC"
+      ],
+      "source_urls": [
+        "https://feat-82-app-fix-curated-web-feat-dev.matt-5c7.workers.dev/en/exchanges/0x7b98a16881a6470198e072e1597ad01800000000000000000000000000000000/trade/spot/ETH-USDT",
+        "https://feat-82-app-fix-curated-web-feat-dev.matt-5c7.workers.dev/en/exchanges/0xfde29c8ab9804616959f6ec0155d301300000000000000000000000000000000/trade/spot/ETH-USDT"
+      ]
+    },
+    {
+      "symbol": "bnb_usdt",
+      "pair": "BNB/USDT",
+      "market_type": 0,
+      "market_id": null,
+      "apps": [
+        "Maple",
+        "MATIC"
+      ],
+      "source_urls": [
+        "https://feat-82-app-fix-curated-web-feat-dev.matt-5c7.workers.dev/en/exchanges/0x7b98a16881a6470198e072e1597ad01800000000000000000000000000000000/trade/spot/BNB-USDT",
+        "https://feat-82-app-fix-curated-web-feat-dev.matt-5c7.workers.dev/en/exchanges/0xfde29c8ab9804616959f6ec0155d301300000000000000000000000000000000/trade/spot/BNB-USDT"
+      ]
+    },
+    {
+      "symbol": "sol_usdt",
+      "pair": "SOL/USDT",
+      "market_type": 0,
+      "market_id": null,
+      "apps": [
+        "Maple"
+      ],
+      "source_urls": [
+        "https://feat-82-app-fix-curated-web-feat-dev.matt-5c7.workers.dev/en/exchanges/0x7b98a16881a6470198e072e1597ad01800000000000000000000000000000000/trade/spot/SOL-USDT"
+      ]
+    },
+    {
+      "symbol": "xrp_usdt",
+      "pair": "XRP/USDT",
+      "market_type": 0,
+      "market_id": null,
+      "apps": [
+        "Maple"
+      ],
+      "source_urls": [
+        "https://feat-82-app-fix-curated-web-feat-dev.matt-5c7.workers.dev/en/exchanges/0x7b98a16881a6470198e072e1597ad01800000000000000000000000000000000/trade/spot/XRP-USDT"
+      ]
+    },
+    {
+      "symbol": "sui_usdt",
+      "pair": "SUI/USDT",
+      "market_type": 0,
+      "market_id": null,
+      "apps": [
+        "Covalent"
+      ],
+      "source_urls": [
+        "https://feat-82-app-fix-curated-web-feat-dev.matt-5c7.workers.dev/en/exchanges/0xd1fb5bfe229d4b7db7370a7ccf308cf700000000000000000000000000000000/trade/spot/SUI-USDT"
+      ]
+    },
+    {
+      "symbol": "tia_usdt",
+      "pair": "TIA/USDT",
+      "market_type": 0,
+      "market_id": null,
+      "apps": [
+        "Covalent"
+      ],
+      "source_urls": [
+        "https://feat-82-app-fix-curated-web-feat-dev.matt-5c7.workers.dev/en/exchanges/0xd1fb5bfe229d4b7db7370a7ccf308cf700000000000000000000000000000000/trade/spot/TIA-USDT"
+      ]
+    },
+    {
+      "symbol": "avax_usdt",
+      "pair": "AVAX/USDT",
+      "market_type": 0,
+      "market_id": null,
+      "apps": [
+        "Covalent"
+      ],
+      "source_urls": [
+        "https://feat-82-app-fix-curated-web-feat-dev.matt-5c7.workers.dev/en/exchanges/0xd1fb5bfe229d4b7db7370a7ccf308cf700000000000000000000000000000000/trade/spot/AVAX-USDT"
+      ]
+    },
+    {
+      "symbol": "sei_usdt",
+      "pair": "SEI/USDT",
+      "market_type": 0,
+      "market_id": null,
+      "apps": [
+        "Covalent"
+      ],
+      "source_urls": [
+        "https://feat-82-app-fix-curated-web-feat-dev.matt-5c7.workers.dev/en/exchanges/0xd1fb5bfe229d4b7db7370a7ccf308cf700000000000000000000000000000000/trade/spot/SEI-USDT"
+      ]
+    },
+    {
+      "symbol": "dot_usdt",
+      "pair": "DOT/USDT",
+      "market_type": 0,
+      "market_id": null,
+      "apps": [
+        "Covalent"
+      ],
+      "source_urls": [
+        "https://feat-82-app-fix-curated-web-feat-dev.matt-5c7.workers.dev/en/exchanges/0xd1fb5bfe229d4b7db7370a7ccf308cf700000000000000000000000000000000/trade/spot/DOT-USDT"
+      ]
+    },
+    {
+      "symbol": "near_usdt",
+      "pair": "NEAR/USDT",
+      "market_type": 0,
+      "market_id": null,
+      "apps": [
+        "Covalent"
+      ],
+      "source_urls": [
+        "https://feat-82-app-fix-curated-web-feat-dev.matt-5c7.workers.dev/en/exchanges/0xd1fb5bfe229d4b7db7370a7ccf308cf700000000000000000000000000000000/trade/spot/NEAR-USDT"
+      ]
+    },
+    {
+      "symbol": "doge_usdt",
+      "pair": "DOGE/USDT",
+      "market_type": 0,
+      "market_id": null,
+      "apps": [
+        "Wallet Hub"
+      ],
+      "source_urls": [
+        "https://feat-82-app-fix-curated-web-feat-dev.matt-5c7.workers.dev/en/exchanges/0x9f96e8a1af9e4183acd8da36e07faab600000000000000000000000000000000/trade/spot/DOGE-USDT"
+      ]
+    },
+    {
+      "symbol": "shib_usdt",
+      "pair": "SHIB/USDT",
+      "market_type": 0,
+      "market_id": null,
+      "apps": [
+        "Wallet Hub"
+      ],
+      "source_urls": [
+        "https://feat-82-app-fix-curated-web-feat-dev.matt-5c7.workers.dev/en/exchanges/0x9f96e8a1af9e4183acd8da36e07faab600000000000000000000000000000000/trade/spot/SHIB-USDT"
+      ]
+    },
+    {
+      "symbol": "pepe_usdt",
+      "pair": "PEPE/USDT",
+      "market_type": 0,
+      "market_id": null,
+      "apps": [
+        "Wallet Hub"
+      ],
+      "source_urls": [
+        "https://feat-82-app-fix-curated-web-feat-dev.matt-5c7.workers.dev/en/exchanges/0x9f96e8a1af9e4183acd8da36e07faab600000000000000000000000000000000/trade/spot/PEPE-USDT"
+      ]
+    },
+    {
+      "symbol": "trx_usdt",
+      "pair": "TRX/USDT",
+      "market_type": 0,
+      "market_id": null,
+      "apps": [
+        "Wallet Hub"
+      ],
+      "source_urls": [
+        "https://feat-82-app-fix-curated-web-feat-dev.matt-5c7.workers.dev/en/exchanges/0x9f96e8a1af9e4183acd8da36e07faab600000000000000000000000000000000/trade/spot/TRX-USDT"
+      ]
+    },
+    {
+      "symbol": "ada_usdt",
+      "pair": "ADA/USDT",
+      "market_type": 0,
+      "market_id": null,
+      "apps": [
+        "Wallet Hub"
+      ],
+      "source_urls": [
+        "https://feat-82-app-fix-curated-web-feat-dev.matt-5c7.workers.dev/en/exchanges/0x9f96e8a1af9e4183acd8da36e07faab600000000000000000000000000000000/trade/spot/ADA-USDT"
+      ]
+    },
+    {
+      "symbol": "bch_usdt",
+      "pair": "BCH/USDT",
+      "market_type": 0,
+      "market_id": null,
+      "apps": [
+        "Wallet Hub"
+      ],
+      "source_urls": [
+        "https://feat-82-app-fix-curated-web-feat-dev.matt-5c7.workers.dev/en/exchanges/0x9f96e8a1af9e4183acd8da36e07faab600000000000000000000000000000000/trade/spot/BCH-USDT"
+      ]
+    },
+    {
+      "symbol": "ltc_usdt",
+      "pair": "LTC/USDT",
+      "market_type": 0,
+      "market_id": null,
+      "apps": [
+        "Wallet Hub"
+      ],
+      "source_urls": [
+        "https://feat-82-app-fix-curated-web-feat-dev.matt-5c7.workers.dev/en/exchanges/0x9f96e8a1af9e4183acd8da36e07faab600000000000000000000000000000000/trade/spot/LTC-USDT"
+      ]
+    },
+    {
+      "symbol": "eur_usd",
+      "pair": "EUR/USD",
+      "market_type": 0,
+      "market_id": null,
+      "apps": [
+        "ATrade"
+      ],
+      "source_urls": [
+        "https://feat-82-app-fix-curated-web-feat-dev.matt-5c7.workers.dev/en/exchanges/0x32f4dc840df34544b6f7264e772547b400000000000000000000000000000000/trade/spot/EUR-USD"
+      ]
+    },
+    {
+      "symbol": "eur_jpy",
+      "pair": "EUR/JPY",
+      "market_type": 0,
+      "market_id": null,
+      "apps": [
+        "ATrade"
+      ],
+      "source_urls": [
+        "https://feat-82-app-fix-curated-web-feat-dev.matt-5c7.workers.dev/en/exchanges/0x32f4dc840df34544b6f7264e772547b400000000000000000000000000000000/trade/spot/EUR-JPY"
+      ]
+    },
+    {
+      "symbol": "eur_gbp",
+      "pair": "EUR/GBP",
+      "market_type": 0,
+      "market_id": null,
+      "apps": [
+        "ATrade"
+      ],
+      "source_urls": [
+        "https://feat-82-app-fix-curated-web-feat-dev.matt-5c7.workers.dev/en/exchanges/0x32f4dc840df34544b6f7264e772547b400000000000000000000000000000000/trade/spot/EUR-GBP"
+      ]
+    },
+    {
+      "symbol": "eur_chf",
+      "pair": "EUR/CHF",
+      "market_type": 0,
+      "market_id": null,
+      "apps": [
+        "ATrade"
+      ],
+      "source_urls": [
+        "https://feat-82-app-fix-curated-web-feat-dev.matt-5c7.workers.dev/en/exchanges/0x32f4dc840df34544b6f7264e772547b400000000000000000000000000000000/trade/spot/EUR-CHF"
+      ]
+    },
+    {
+      "symbol": "eur_cny",
+      "pair": "EUR/CNY",
+      "market_type": 0,
+      "market_id": null,
+      "apps": [
+        "ATrade"
+      ],
+      "source_urls": [
+        "https://feat-82-app-fix-curated-web-feat-dev.matt-5c7.workers.dev/en/exchanges/0x32f4dc840df34544b6f7264e772547b400000000000000000000000000000000/trade/spot/EUR-CNY"
+      ]
+    },
+    {
+      "symbol": "eur_hkd",
+      "pair": "EUR/HKD",
+      "market_type": 0,
+      "market_id": null,
+      "apps": [
+        "ATrade"
+      ],
+      "source_urls": [
+        "https://feat-82-app-fix-curated-web-feat-dev.matt-5c7.workers.dev/en/exchanges/0x32f4dc840df34544b6f7264e772547b400000000000000000000000000000000/trade/spot/EUR-HKD"
+      ]
+    },
+    {
+      "symbol": "eur_aud",
+      "pair": "EUR/AUD",
+      "market_type": 0,
+      "market_id": null,
+      "apps": [
+        "ATrade"
+      ],
+      "source_urls": [
+        "https://feat-82-app-fix-curated-web-feat-dev.matt-5c7.workers.dev/en/exchanges/0x32f4dc840df34544b6f7264e772547b400000000000000000000000000000000/trade/spot/EUR-AUD"
+      ]
+    },
+    {
+      "symbol": "btc_usdc",
+      "pair": "BTC/USDC",
+      "market_type": 0,
+      "market_id": null,
+      "apps": [
+        "MATIC"
+      ],
+      "source_urls": [
+        "https://feat-82-app-fix-curated-web-feat-dev.matt-5c7.workers.dev/en/exchanges/0xfde29c8ab9804616959f6ec0155d301300000000000000000000000000000000/trade/spot/BTC-USDC"
+      ]
+    },
+    {
+      "symbol": "eth_usdc",
+      "pair": "ETH/USDC",
+      "market_type": 0,
+      "market_id": null,
+      "apps": [
+        "MATIC"
+      ],
+      "source_urls": [
+        "https://feat-82-app-fix-curated-web-feat-dev.matt-5c7.workers.dev/en/exchanges/0xfde29c8ab9804616959f6ec0155d301300000000000000000000000000000000/trade/spot/ETH-USDC"
+      ]
+    },
+    {
+      "symbol": "bnb_usdc",
+      "pair": "BNB/USDC",
+      "market_type": 0,
+      "market_id": null,
+      "apps": [
+        "MATIC"
+      ],
+      "source_urls": [
+        "https://feat-82-app-fix-curated-web-feat-dev.matt-5c7.workers.dev/en/exchanges/0xfde29c8ab9804616959f6ec0155d301300000000000000000000000000000000/trade/spot/BNB-USDC"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "source": "mm-desk-cli",
+  "files_sha256": {
+    "mm_desk.py": "6164691a397500b25f1e30d4c915a4f2e725b3bc99d43b0c9307ddd7440c3d97",
+    "account_keys.py": "9fc734ad094ce70881b1dc4a64e21620702f33ab0d55ce89c36ee9704088db37",
+    "asset_registry.py": "6fe0785f56ffc8d6533402ba39c3ed1a8db7dff5885750200e6b2e3c81ba40a1",
+    "assets.json": "d1bee3f19f52b67707cf6222fc638ed554288d4a825162684d0cb226d4f6075e",
+    "chain_balances.py": "7bd8557a742bd3089a12df9fd173bcab6531b674a34c75d3b1a39ad8a55baa96",
+    "desk_transfers.py": "db94f85e61a992f67228e89be09ba2b77e69ec76fb7609e6a2e8b7497fdfece1",
+    "chain_operator.py": "c3c0575d1d729005dcbd2bfa0e7e6d9135d9cd1fe23e1c94fe226f1612ff94c6",
+    "chain_ops.py": "e76d17c19b08ae2d1596c9f81476567adc8511228772cb81f7d6c8cb0c53b3a3",
+    "chain_protocol.py": "bf2939b589949d0623deea76ccd06f3fc7ffedf4df407272533e827079598e19",
+    "desk_networks.json": "0724f39469f3bae0a72e40037bfc3308b832c03d9d4fd7cb8df9432f645ca11b"
+  },
+  "note": "Public client code only; no credentials or account mappings copied."
+}

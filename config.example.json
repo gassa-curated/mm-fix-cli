@@ -1,0 +1,295 @@
+{
+  "transport": "quickfix",
+  "fix_config_file": null,
+  "fix_python_path": null,
+  "exclusive_account": false,
+  "connection": {
+    "host": "fix.testnet.curated.finance",
+    "port": 39410,
+    "sender_comp_id": "YOUR_SENDER_COMP_ID",
+    "api_key": "REPLACE_ED25519_PUBLIC_KEY_HEX",
+    "private_key_file": "secrets/ed25519.pem",
+    "ca_file": "upstream/examples/python/testnet-fix-gateway.crt",
+    "certificate_sha256": "53:63:95:52:BC:61:2B:81:82:0C:FD:F7:66:80:96:87:E6:FA:A2:49:8B:EB:F0:68:37:0D:1E:64:14:6B:6E:61",
+    "heartbeat_seconds": 5
+  },
+  "max_application_messages_per_second": 0,
+  "market_depth": 20,
+  "max_open_orders": 84,
+  "snapshot_interval_seconds": 3,
+  "metadata_interval_seconds": 30,
+  "response_timeout_seconds": 10,
+  "stale_seconds": 15,
+  "ack_timeout_seconds": 8,
+  "reference_max_age_seconds": 15,
+  "reference_file": null,
+  "strategy_defaults": {
+    "half_spread_bps": "10",
+    "edge_bps": "3",
+    "skew_bps": "10",
+    "reprice_ticks": "2",
+    "max_mid_move_bps": "300",
+    "max_book_spread_bps": "1000",
+    "min_quote_life": 2,
+    "fair_source": "book",
+    "allow_empty_book": false
+  },
+  "quote_budgets": {
+    "AUD": {
+      "order_notional": "10",
+      "max_loss_quote": "25"
+    },
+    "CHF": {
+      "order_notional": "10",
+      "max_loss_quote": "25"
+    },
+    "CNY": {
+      "order_notional": "10",
+      "max_loss_quote": "25"
+    },
+    "GBP": {
+      "order_notional": "10",
+      "max_loss_quote": "25"
+    },
+    "HKD": {
+      "order_notional": "10",
+      "max_loss_quote": "25"
+    },
+    "JPY": {
+      "order_notional": "10",
+      "max_loss_quote": "25"
+    },
+    "USD": {
+      "order_notional": "10",
+      "max_loss_quote": "25"
+    },
+    "USDC": {
+      "order_notional": "10",
+      "max_loss_quote": "25"
+    },
+    "USDT": {
+      "order_notional": "10",
+      "max_loss_quote": "25"
+    }
+  },
+  "market_overrides": {},
+  "manual_metadata": {},
+  "initial_state": {
+    "asof_utc": "REPLACE_WITH_RECONCILED_UTC_TIMESTAMP",
+    "exec_seq": null,
+    "balances": {
+      "ADA": null,
+      "AUD": null,
+      "AVAX": null,
+      "BCH": null,
+      "BNB": null,
+      "BTC": null,
+      "CHF": null,
+      "CNY": null,
+      "DOGE": null,
+      "DOT": null,
+      "ETH": null,
+      "EUR": null,
+      "GBP": null,
+      "HKD": null,
+      "JPY": null,
+      "LTC": null,
+      "NEAR": null,
+      "PEPE": null,
+      "SEI": null,
+      "SHIB": null,
+      "SOL": null,
+      "SUI": null,
+      "TIA": null,
+      "TRX": null,
+      "US10Y": null,
+      "US1M": null,
+      "US2Y": null,
+      "US30Y": null,
+      "US3M": null,
+      "US5Y": null,
+      "US6M": null,
+      "USD": null,
+      "USDC": null,
+      "USDT": null,
+      "XRP": null
+    }
+  },
+  "asset_limits": {
+    "ADA": {
+      "min": "0",
+      "target": null,
+      "max": null
+    },
+    "AUD": {
+      "min": "0",
+      "target": null,
+      "max": null
+    },
+    "AVAX": {
+      "min": "0",
+      "target": null,
+      "max": null
+    },
+    "BCH": {
+      "min": "0",
+      "target": null,
+      "max": null
+    },
+    "BNB": {
+      "min": "0",
+      "target": null,
+      "max": null
+    },
+    "BTC": {
+      "min": "0",
+      "target": null,
+      "max": null
+    },
+    "CHF": {
+      "min": "0",
+      "target": null,
+      "max": null
+    },
+    "CNY": {
+      "min": "0",
+      "target": null,
+      "max": null
+    },
+    "DOGE": {
+      "min": "0",
+      "target": null,
+      "max": null
+    },
+    "DOT": {
+      "min": "0",
+      "target": null,
+      "max": null
+    },
+    "ETH": {
+      "min": "0",
+      "target": null,
+      "max": null
+    },
+    "EUR": {
+      "min": "0",
+      "target": null,
+      "max": null
+    },
+    "GBP": {
+      "min": "0",
+      "target": null,
+      "max": null
+    },
+    "HKD": {
+      "min": "0",
+      "target": null,
+      "max": null
+    },
+    "JPY": {
+      "min": "0",
+      "target": null,
+      "max": null
+    },
+    "LTC": {
+      "min": "0",
+      "target": null,
+      "max": null
+    },
+    "NEAR": {
+      "min": "0",
+      "target": null,
+      "max": null
+    },
+    "PEPE": {
+      "min": "0",
+      "target": null,
+      "max": null
+    },
+    "SEI": {
+      "min": "0",
+      "target": null,
+      "max": null
+    },
+    "SHIB": {
+      "min": "0",
+      "target": null,
+      "max": null
+    },
+    "SOL": {
+      "min": "0",
+      "target": null,
+      "max": null
+    },
+    "SUI": {
+      "min": "0",
+      "target": null,
+      "max": null
+    },
+    "TIA": {
+      "min": "0",
+      "target": null,
+      "max": null
+    },
+    "TRX": {
+      "min": "0",
+      "target": null,
+      "max": null
+    },
+    "US10Y": {
+      "min": "0",
+      "target": null,
+      "max": null
+    },
+    "US1M": {
+      "min": "0",
+      "target": null,
+      "max": null
+    },
+    "US2Y": {
+      "min": "0",
+      "target": null,
+      "max": null
+    },
+    "US30Y": {
+      "min": "0",
+      "target": null,
+      "max": null
+    },
+    "US3M": {
+      "min": "0",
+      "target": null,
+      "max": null
+    },
+    "US5Y": {
+      "min": "0",
+      "target": null,
+      "max": null
+    },
+    "US6M": {
+      "min": "0",
+      "target": null,
+      "max": null
+    },
+    "USD": {
+      "min": "0",
+      "target": null,
+      "max": null
+    },
+    "USDC": {
+      "min": "0",
+      "target": null,
+      "max": null
+    },
+    "USDT": {
+      "min": "0",
+      "target": null,
+      "max": null
+    },
+    "XRP": {
+      "min": "0",
+      "target": null,
+      "max": null
+    }
+  }
+}

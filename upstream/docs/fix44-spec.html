@@ -1,0 +1,1155 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Curated Exchange 做市商 FIX 4.4 接口规范（草案）</title>
+<style>
+  :root {
+    --bg: #fff; --side: #f6f7f9; --ink: #1d2330; --muted: #667085; --line: #e4e7ec; --head: #0e7c9b;
+    --acc: #0e7c9b; --row: #f3f9fb; --ok: #12805c; --ok-soft: #e3f6ee; --no: #8a94a6; --no-soft: #eef0f3;
+    --bad: #c4320a; --bad-soft: #fdecea; --warn: #b54708; --warn-soft: #fff4e5; --code: #f2f4f7;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #12151b; --side: #171b23; --ink: #e6e9ef; --muted: #98a2b3; --line: #2a303c; --head: #4cc3e0;
+      --acc: #4cc3e0; --row: #18202a; --ok: #4ccf9a; --ok-soft: #12302a; --no: #98a2b3; --no-soft: #222833;
+      --bad: #ff8a73; --bad-soft: #3d1d18; --warn: #f7b267; --warn-soft: #3a2a14; --code: #1f2430;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+         font: 14.5px/1.65 -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif; }
+  .layout { display: grid; grid-template-columns: 290px 1fr; min-height: 100vh; }
+  @media (max-width: 960px) { .layout { grid-template-columns: 1fr; } aside { position: static !important; height: auto !important; } }
+  aside { background: var(--side); border-right: 1px solid var(--line); position: sticky; top: 0; height: 100vh;
+          overflow-y: auto; padding: 18px 14px 40px; font-size: 13px; }
+  aside .title { font-weight: 700; margin-bottom: 2px; }
+  aside input { width: 100%; margin: 10px 0; padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px;
+                background: var(--bg); color: var(--ink); font: inherit; }
+  aside a { display: block; color: var(--ink); text-decoration: none; padding: 2px 6px; border-radius: 4px; }
+  aside a:hover { background: var(--line); }
+  aside a.l2 { font-weight: 600; margin-top: 8px; }
+  aside a.l3 { padding-left: 16px; color: var(--muted); }
+  aside a.l3 code { color: var(--ink); }
+  main { padding: 28px 44px 80px; max-width: 1180px; }
+  h1 { font-size: 26px; margin: 0 0 6px; }
+  h2 { font-size: 21px; margin: 44px 0 12px; padding-top: 8px; border-top: 1px solid var(--line); }
+  h3 { font-size: 17px; margin: 30px 0 8px; }
+  h4 { font-size: 14.5px; margin: 18px 0 6px; }
+  h2 .n, h3 .n { color: var(--muted); font-weight: 500; margin-right: 10px; }
+  .meta { color: var(--muted); }
+  .banner { background: var(--warn-soft); color: var(--warn); border-radius: 8px; padding: 10px 14px; margin: 14px 0; }
+  .caption { font-weight: 600; margin: 18px 0 6px; }
+  table { border-collapse: collapse; width: 100%; font-size: 13.5px; margin: 4px 0 10px; }
+  th { text-align: left; font-weight: 700; padding: 7px 10px; border-bottom: 3px solid var(--head); }
+  td { padding: 6px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  tbody tr:nth-child(even) td { background: var(--row); }
+  td.tag, td.mt { font-family: var(--mono); white-space: nowrap; }
+  tr.grp td { background: var(--side) !important; color: var(--muted); font-style: italic; }
+  tr.no td { color: var(--no); }
+  code { font-family: var(--mono); font-size: 12.5px; background: var(--code); padding: 1px 5px; border-radius: 4px; }
+  pre { font: 12.5px/1.55 var(--mono); background: var(--code); padding: 10px 12px; border-radius: 6px; overflow-x: auto; white-space: pre-wrap; word-break: break-all; }
+  .st { display: inline-block; font-size: 11.5px; font-weight: 700; padding: 1px 8px; border-radius: 4px; white-space: nowrap; }
+  .s-y { background: var(--ok-soft); color: var(--ok); }
+  .s-n { background: var(--no-soft); color: var(--no); }
+  .s-r { background: var(--bad-soft); color: var(--bad); }
+  .s-g { background: var(--warn-soft); color: var(--warn); }
+  .chips { display: flex; flex-wrap: wrap; gap: 4px 6px; }
+  .chip { font: 12px var(--mono); background: var(--code); border-radius: 4px; padding: 1px 6px; }
+  .kv { display: grid; grid-template-columns: 120px 1fr; gap: 2px 12px; margin: 6px 0 10px; }
+  .kv div:nth-child(odd) { color: var(--muted); }
+  .note { background: var(--side); border-left: 3px solid var(--acc); padding: 8px 12px; border-radius: 4px; margin: 10px 0; }
+  ul { margin: 6px 0; padding-left: 22px; } li { margin: 2px 0; }
+  .filter { display: flex; gap: 6px; margin: 6px 0; flex-wrap: wrap; }
+  .filter button { border: 1px solid var(--line); background: var(--bg); color: var(--ink); border-radius: 6px; padding: 3px 10px; cursor: pointer; font: inherit; font-size: 13px; }
+  .filter button.on { background: var(--acc); border-color: var(--acc); color: #fff; }
+  a { color: var(--acc); }
+  @media print { aside, .filter { display: none; } .layout { display: block; } main { max-width: none; padding: 0; } }
+</style>
+</head>
+<body>
+<div class="layout">
+<aside>
+  <div class="title">FIX 4.4 接口规范</div>
+  <div class="meta">做市商 · 现货 pool order</div>
+  <input id="q" placeholder="搜索 tag / 消息 / 字段…">
+  <nav id="toc"></nav>
+</aside>
+
+<main id="doc">
+<h1>Curated Exchange 做市商 FIX 4.4 接口规范</h1>
+<div class="meta">版本 0.18（草案） · 2026-12-15 · 适用：mm_pool_desk 做市商 FIX 网关 v1 / v1.1（列表下单）；会话类型（下单 OE、行情 MD、回报抄送 DC，同一地址，按 Logon 的 TargetSubID (57) 区分）；市场类型 MarketType (21009)；市场 ID SecurityID (48)；行情；止损单、OCO、TP/SL</div>
+<div class="banner">草案。支持范围以 <a href="adr/0002-fix44-supported-subset.md">ADR 0002</a>（提议中）为准；标注 <span class="st s-g">G#</span> 的项目依赖 mm_pool_desk 的改动，各项的实现状态见附录 D。</div>
+
+<!-- ====================================================================== 1 -->
+<h2 id="s1"><span class="n">1.</span>简介</h2>
+<h3 id="s1-1"><span class="n">1.1.</span>范围</h3>
+<p>本文档定义做市商通过 FIX 4.4 访问 Curated Exchange 现货市场的接口。FIX 网关是 mm_pool_desk 的客户端：它把 FIX 消息翻译成 desk 的做市商 API，并把 desk 的订单变化翻译成 FIX 回报。做市商的订单是 <b>pool order</b>，以 MM pool account 名义进入撮合，无需逐笔链上签名。</p>
+<ul>
+  <li>FIX 版本：<code>FIX.4.4</code>（<code>BeginString</code> 8），字段与取值以 FIX 4.4 规范及 QuickFIX <code>FIX44.xml</code> 为准。</li>
+  <li>本文档未描述的 FIX 4.4 消息均<b>不支持</b>（见 2.1）；已支持消息中未列出的字段按各消息的“其他 FIX 4.4 字段”处理。</li>
+  <li>会话层按 FIX 4.4 协议实现；本文档只说明与协议不同或需约定之处。</li>
+</ul>
+<h3 id="s1-2"><span class="n">1.2.</span>结构</h3>
+<p>第 2 章列出全部消息及支持情况；第 3 章是会话层；第 4 章是订单处理的业务规则（订单类型、标识、生命周期、改单、撤单）；第 5 章逐个定义每条应用消息的字段；附录给出拒绝码、数据类型、自定义 tag 与实现状态。可运行的客户端示例见 1.4。</p>
+<h3 id="s1-3"><span class="n">1.3.</span>约定</h3>
+<table>
+  <thead><tr><th>标记</th><th>含义</th></tr></thead>
+  <tbody>
+    <tr><td><b>必填</b> Y / N / C</td><td>本规范要求：Y 必须出现；N 可选；C 条件必填（条件见说明）。可能比 FIX 4.4 本身更严格。</td></tr>
+    <tr><td><span class="st s-y">支持</span></td><td>按说明处理。</td></tr>
+    <tr><td><span class="st s-g">受限</span></td><td>只支持部分功能，限制见说明（如 v1 的 ResendRequest / SequenceReset）。</td></tr>
+    <tr><td><span class="st s-r">拒绝</span></td><td>字段出现即拒绝该消息（拒绝方式见各消息）。用于会改变执行语义而本系统不支持的字段。</td></tr>
+    <tr><td><span class="st s-n">忽略</span></td><td>接受但不使用，也不回显。</td></tr>
+    <tr><td><span class="st s-g">G#</span></td><td>依赖 mm_pool_desk 的改动（附录 D）。</td></tr>
+  </tbody>
+</table>
+<h3 id="s1-4"><span class="n">1.4.</span>示例</h3>
+<p><a href="../examples/python/README.md"><code>examples/python</code></a> 是一个可运行的 Python 客户端（QuickFIX），按本规范连接网关：三种会话连接同一地址，Logon 以 <code>TargetSubID (57)</code> 指明会话类型（3.1）、签名的 Logon（3.4）、加载网关的数据字典 <code>FIX44-desk.xml</code>；示例程序包括下单 / 改单 / 撤单、两个做市商之间的对手成交、止损单 / OCO / TP/SL、带 <code>CancelOnDisconnect</code> 的监听回报，以及列出各市场及其市场 ID（<code>SecurityID (48)</code>，4.1）的 <code>list_markets.py</code>；示例按市场 ID 区分市场，配置 <code>[market] market_id</code> 后请求也带 48。使用前请交易所为 API key 登记 SenderCompID（3.1）。</p>
+
+<!-- ====================================================================== 2 -->
+<h2 id="s2"><span class="n">2.</span>消息总表</h2>
+<p>FIX 4.4 共定义 93 种消息（QuickFIX <code>FIX44.xml</code>）。本系统支持 7 种会话消息（其中 ResendRequest、SequenceReset 在 v1 受限，见 3.1）、11 种入站应用消息与 9 种出站应用消息（其中列表下单 E / K / M / N 为 v1.1，见 4.10）；其余均不支持。收到不支持的应用消息时，回复 <code>BusinessMessageReject (j)</code>，<code>BusinessRejectReason (380) = 3</code>（Unsupported message type）。v1 中 K、M 同样按不支持回复 <code>380 = 3</code>；消息发到了不收它的会话类型（3.1）时同样回复 <code>380 = 3</code>，<code>Text</code> 说明应使用的会话类型；E 只接受 OCO（<code>1385 = 1</code>，4.12），普通列表回复 ListStatus <code>431 = 7</code>（4.10）。</p>
+<div class="filter" id="mfilter"></div>
+<div id="msgtables"></div>
+
+<!-- ====================================================================== 3 -->
+<h2 id="s3"><span class="n">3.</span>会话层</h2>
+<h3 id="s3-1"><span class="n">3.1.</span>连接</h3>
+<div class="kv">
+  <div>传输</div><div>TCP over TLS（TLS 1.2 或 1.3），由网关自身终止。三种会话（见下）使用同一个地址与端口，会话类型由 Logon 消息头的 <code>TargetSubID (57)</code> 确定（见下）。TLS 服务器名（SNI）不区分任何东西：客户端可以发送（TLS 库连接主机名时默认发送），也可以不发送。</div>
+  <div>地址（testnet）</div><div><code>fix.testnet.curated.finance</code>，端口 <code>39410</code>，三种会话共用。<br>0.15 的按类型地址 <code>fix-oe</code>、<code>fix-md</code>、<code>fix-dc.testnet.curated.finance</code> 已撤销，其 DNS 记录将被删除，请改用上面的地址。<br>其他环境的地址由交易所提供。</div>
+  <div>证书</div><div>testnet 使用自签名证书，客户端须固定（pin）该证书：证书文件由交易所运营提供（示例中的 <code>testnet-fix-gateway.crt</code>），与 0.15 相同，有效期至 2030-03-12，SHA-256 指纹 <code>53:63:95:52:BC:61:2B:81:82:0C:FD:F7:66:80:96:87:E6:FA:A2:49:8B:EB:F0:68:37:0D:1E:64:14:6B:6E:61</code>。证书中的名称包含 <code>fix.testnet.curated.finance</code>（另有已撤销的 <code>fix-oe</code>、<code>fix-md</code>、<code>fix-dc</code> 三个名称，不影响使用）；0.15 起替换了之前只含 <code>fix.testnet.curated.finance</code> 的证书。</div>
+  <div>CompID</div><div><code>SenderCompID</code> 由交易所运营为每个 API key 登记（1–32 个可打印 ASCII 字符，不含空格），可同时登记允许连接的来源地址（IP 或 CIDR 网段；不登记则不限） <span class="st s-g">G9</span>。没有 SenderCompID 的 key 不能使用 FIX。登记或修改在网关重新加载后生效，重新加载会让所有会话登出（客户端重新登录，序列号连续）。<code>TargetCompID</code> 在所有会话类型上都是 <code>CURATED</code>；交易所发出的消息 <code>SenderCompID</code> 也都是 <code>CURATED</code>。<code>TargetCompID</code> 不是 <code>CURATED</code> 的 Logon（包括 0.14 及以前的 <code>CURATED-MD</code>、<code>CURATED-DC</code>）被拒绝（3.4）。</div>
+  <div>会话类型</div><div>同一个 SenderCompID（同一把 key）可通过同一地址同时登录三种会话，各自有独立的序列号。会话类型由 Logon 消息头的 <code>TargetSubID (57)</code> 指明，取值为大写的 <code>OE</code>、<code>MD</code> 或 <code>DC</code>；Logon 必须带 57，缺失或其他值时 Logon 被拒绝（<code>TargetSubID (57) must be OE, MD or DC</code>，3.4）。之后的消息可以带 57，网关不检查。交易所发出的消息不带 <code>SenderSubID (50)</code>。<br><b>OE</b>，<b>下单</b>（order entry）。收 D、F、G、q、E 等订单消息，回报本账户的执行。需要 key 有交易权限。<br><b>MD</b>，<b>行情</b>（market data）。只收 MarketDataRequest（V），见 4.9。任何 key 都可登录。<br><b>DC</b>，<b>回报抄送</b>（drop copy）。只读：回报本账户的全部执行（含其他会话、JSON-RPC 与算法单产生的），可查询（H、AF、x），不能下单。任何 key 都可登录，适合风控系统。<br>消息发到不收它的会话类型时回复 BusinessMessageReject <code>380 = 3</code>，<code>Text</code> 如 <code>D is not taken on DC sessions; use OE</code>、<code>V is not taken on OE sessions; use MD</code>（后者通常说明该会话的 Logon 带的是 <code>57 = OE</code> 而不是 <code>MD</code>）。</div>
+  <div>连接数</div><div>每个 SenderCompID 每种会话同时只有一个连接：会话在线时，同一 SenderCompID 同一类型的新连接被拒绝（<code>58 = already logged on</code>，3.4），原会话继续。三种会话可同时在线。</div>
+  <div>认证</div><div>Logon 中 <code>Username (553)</code> = API key（Ed25519 公钥，hex）；<code>RawData (96)</code> = Ed25519 签名，base64（见 3.4） <span class="st s-g">G8</span>。签名方式与 Binance 现货 FIX 相同；使用做市商 API 的同一把 key。网关不持有做市商私钥。</div>
+  <div>心跳</div><div><code>HeartBtInt (108)</code> 5–60 秒。超过 1 个心跳间隔未收到消息发送 TestRequest；再 1 个间隔无应答则断开。</div>
+  <div>序列号</div><div>跨日连续，不按日重置，网关重启后也连续。客户端可在 Logon 中设 <code>ResetSeqNumFlag (141) = Y</code> 双方重置为 1。</div>
+  <div>重发（v1 受限）</div><div><b>v1 不重发任何消息。</b>收到 ResendRequest 时，交易所用一条 SequenceReset-GapFill（<code>123 = Y</code>）跳过请求的整个区间，会话继续。可能因此漏掉的执行回报，客户端须在收到 GapFill 后用 OrderMassStatusRequest（5.6）与 OrderStatusRequest（5.4）核对订单状态。交易所检测到客户端消息缺口时，同样向客户端发送 ResendRequest。</div>
+  <div>断线期间的回报</div><div>下单与回报抄送会话：网关为每个 SenderCompID 的每种会话分别记录已发送的最后一条执行记录（<code>exec_seq</code>，4.3）。重新登录后，断线期间产生的执行回报按顺序补发（新的 MsgSeqNum，不带 <code>PossDupFlag</code>） <span class="st s-g">G2</span>。例外：某个 SenderCompID 第一次登录时，从账户最新的执行记录开始回报，不补发历史；desk 已清理所需的执行记录时，网关跳到最新的执行记录，客户端用 OrderMassStatusRequest（5.6）核对。</div>
+  <div>断线撤单</div><div>仅下单会话：Logon 中自定义 tag <code>CancelOnDisconnect (21000)</code> = <code>Y</code> 时，会话结束（Logout、断线、TestRequest 无应答）立即撤销该做市商全部活跃订单（含止损单，见 4.7）。</div>
+</div>
+
+<h3 id="s3-2"><span class="n">3.2.</span>标准消息头（Standard Header）</h3>
+<table id="t-header"></table>
+<h3 id="s3-3"><span class="n">3.3.</span>标准消息尾（Standard Trailer）</h3>
+<table id="t-trailer"></table>
+<h3 id="s3-4"><span class="n">3.4.</span>Logon <code>35=A</code></h3>
+<table id="t-A"></table>
+<p>签名内容（ASCII 字节，字段间以 SOH <code>\x01</code> 分隔；与 Binance 现货 FIX 的 Logon 签名内容相同）：</p>
+<pre>"A" SOH SenderCompID(49) SOH TargetCompID(56) SOH MsgSeqNum(34) SOH SendingTime(52)</pre>
+<p>各字段取本条 Logon 中的原文，不重新格式化；<code>TargetCompID</code> 即发送的 <code>CURATED</code>；<code>TargetSubID (57)</code>（会话类型，3.1）不在签名内容中。用 API key 的 Ed25519 私钥签名，64 字节签名以 base64 编码放入 <code>RawData (96)</code>，<code>RawDataLength (95)</code> = <code>88</code>。</p>
+<p>Logon 被拒绝时，交易所回复一条 Logout，<code>Text (58)</code> 为下表中的原因（原文），然后断开。对已登记的 SenderCompID，这条 Logout 使用该会话的下一个 <code>MsgSeqNum</code>（会话计入已发送，客户端的序列号计数保持正确）；SenderCompID 未登记或已有连接在线时，编号为 1（在线会话的序列号不变）。第一条消息不是带 <code>SenderCompID</code> 的完整 FIX 消息，或连接后 10 秒内未收到时，直接断开，不回复 Logout。</p>
+<table>
+  <thead><tr><th style="width:330px">Text (58)</th><th>情形</th></tr></thead>
+  <tbody>
+    <tr class="grp"><td colspan="2">网关检查（按顺序）</td></tr>
+    <tr><td><code>unknown SenderCompID</code></td><td>SenderCompID 未登记（3.1）</td></tr>
+    <tr><td><code>address not allowed</code></td><td>来源地址不在该 SenderCompID 登记的地址内</td></tr>
+    <tr><td><code>already logged on</code></td><td>该 SenderCompID 的同一类型会话（<code>57</code>）已有连接在线；原会话继续</td></tr>
+    <tr><td><code>the first message must be a Logon</code></td><td>第一条消息不是 Logon</td></tr>
+    <tr><td><code>BeginString must be FIX.4.4</code></td><td><code>8</code> 不是 <code>FIX.4.4</code></td></tr>
+    <tr><td><code>TargetCompID must be CURATED</code></td><td><code>56</code> 不是 <code>CURATED</code>（如 0.14 及以前的 <code>CURATED-MD</code>、<code>CURATED-DC</code>）</td></tr>
+    <tr><td><code>TargetSubID (57) must be OE, MD or DC</code></td><td>Logon 没有 <code>57</code>，或其值不是大写的 <code>OE</code>、<code>MD</code>、<code>DC</code> 之一（3.1）</td></tr>
+    <tr><td><code>CancelOnDisconnect is for OE sessions, not MD</code>（或 <code>DC</code>）</td><td>行情或回报抄送会话的 Logon 带 <code>21000 = Y</code></td></tr>
+    <tr><td><code>EncryptMethod must be 0</code></td><td><code>98</code> 不是 <code>0</code></td></tr>
+    <tr><td><code>HeartBtInt missing</code>、<code>HeartBtInt must be 5 to 60 s</code></td><td><code>108</code> 缺失或不在 5–60 秒内</td></tr>
+    <tr><td><code>Username missing</code>、<code>RawData missing</code>、<code>MsgSeqNum missing</code>、<code>SendingTime missing</code></td><td>缺少 553、96、34 或 52</td></tr>
+    <tr class="grp"><td colspan="2">交易所验证 <span class="st s-g">G8</span></td></tr>
+    <tr><td><code>the signature does not verify</code></td><td>签名验证不通过（<code>signature is not base64 of 64 bytes</code>：96 不是 64 字节签名的 base64）</td></tr>
+    <tr><td><code>sending_time is outside 5 s before to 1 s after the desk's clock</code></td><td><code>SendingTime</code> 早于交易所时钟 5 秒以上或晚于 1 秒以上（<code>sending_time is not a FIX UTC timestamp</code>：格式不对）</td></tr>
+    <tr><td><code>this Logon was already accepted</code></td><td>重放：同一 key 的同一签名在 6 秒内已被接受过</td></tr>
+    <tr><td><code>unknown or revoked key</code></td><td>API key 未登记或已吊销</td></tr>
+    <tr><td><code>SenderCompID is not the key's</code>、<code>the key has no FIX SenderCompID</code></td><td>SenderCompID 不是这把 key 登记的；key 没有登记 SenderCompID</td></tr>
+    <tr><td><code>the key may not trade: log on to market data or drop copy</code></td><td>下单会话（OE）的 key 没有交易权限（只读 key）</td></tr>
+    <tr class="grp"><td colspan="2">交易所未能验证（固定文本，不含内部信息；可稍后重试）</td></tr>
+    <tr><td><code>the desk did not answer in time; try again</code></td><td>3 秒内未得到验证结果</td></tr>
+    <tr><td><code>desk unavailable; try again</code></td><td>网关连不上交易所</td></tr>
+    <tr><td><code>the exchange is starting; try again</code></td><td>交易所启动追赶中</td></tr>
+    <tr><td><code>a Logon field is malformed</code></td><td>Logon 字段格式错误</td></tr>
+    <tr><td><code>the Logon could not be checked; try again</code>、<code>internal error; try again</code></td><td>交易所或网关内部错误</td></tr>
+  </tbody>
+</table>
+<p>FIX 使用做市商 API 的同一把 API key，无需另行申请，权限也相同。一把 key 可同时有多个会话（FIX 的三种会话与 JSON-RPC 合计，默认最多 5 个）：FIX 会话在线时仍可用同一把 key 登录 JSON-RPC 查询余额等，互不影响。超过上限的登录会关闭这把 key 的另一个会话：没有设置撤单倒计时（<code>mm_cancelAllAfter</code>，含 <code>CancelOnDisconnect</code>）的会话中最早的一个；只有其他会话都设置了倒计时时，才关闭最早的会话。行情会话只用于验证 Logon，不计入上限。被关闭的会话（FIX 会话收到 Logout，<code>58 = desk connection lost</code>；客户端回复 Logout 后或 2 秒后断开；设了 <code>CancelOnDisconnect</code> 时撤销全部活跃订单，4.7），以免半断开的旧连接挡住重连。被关闭的会话不能再次登录。下单会话的 key 没有交易权限时，Logon 在计入会话之前就被拒绝，不会关闭任何会话。签名由交易所验证，网关不持有做市商私钥。</p>
+<p>API key 由做市商通过 JSON-RPC 自行管理（<code>mm_addApiKey</code>、<code>mm_revokeApiKey</code>，见交易所的做市商 API 参考）。新加的 key 没有 SenderCompID，用于 FIX 前须请运营登记。吊销一把 key 会立即关闭它的所有会话：FIX 会话收到 Logout（<code>58 = desk connection lost</code>，与上文被关闭的会话相同；设了 <code>CancelOnDisconnect</code> 时撤销全部活跃订单），之后用这把 key 的 Logon 被拒绝（<code>unknown or revoked key</code>）。子账户是独立的账户，有自己的 key 和 account id；子账户的 key 登记了 SenderCompID 后，FIX 的用法与主账户完全相同，<code>Account (1)</code> 为子账户的 account id。FIX 消息与字段没有变化。</p>
+<h3 id="s3-5"><span class="n">3.5.</span>其他会话消息</h3>
+<div id="t-session"></div>
+
+<!-- ====================================================================== 4 -->
+<h2 id="s4"><span class="n">4.</span>订单处理</h2>
+
+<h3 id="s4-1"><span class="n">4.1.</span>合约与数值</h3>
+<ul>
+  <li><b>市场 ID</b>（market id）：每个市场有一个市场 ID，即链上该交易对的 pair id（由 base 资产、quote 资产与市场类型算出的哈希），写作 <code>0x</code> + 64 位小写 hex。一个市场 ID 对应一个订单簿（base 资产、quote 资产、市场类型）。市场以市场 ID 标识；<code>Symbol</code> 是便于阅读的名称。</li>
+  <li><b>合约</b>（Instrument 组件）：交易所发出的消息用四个字段指明市场：
+    <ul>
+      <li><code>Symbol (55)</code>：市场代码，小写 <code>base_quote</code>，如 <code>btc_usdt</code>（大小写不敏感，回报中为小写），在交易所的市场列表中、同一市场类型内唯一。</li>
+      <li><code>MarketType (21009)</code>：市场类型，自定义 tag（int，附录 C；FIX 4.4 没有市场类型字段），取值为 desk API 的市场类型编号，与 JSON-RPC 市场名 <code>0:btc_usdt</code> 中的数字相同：<code>0</code> 为现货，目前只有 <code>0</code>；之后同一交易对的其他市场类型（如永续）以不同的编号区分。</li>
+      <li><code>SecurityID (48)</code>：市场 ID，如 <code>0x3f9c…</code>（66 个字符）。</li>
+      <li><code>SecurityIDSource (22)</code>：<code>8</code>（Exchange Symbol），表示 48 是交易所自己的标识。</li>
+    </ul>
+    交易所发出的每条带 <code>Symbol</code> 的消息都在 <code>Symbol</code> 之后依次带 <code>MarketType</code>、<code>SecurityID</code>、<code>SecurityIDSource</code>（ExecutionReport，包括下单与回报抄送会话上的、被拒绝的下单的；AssetList 的每项；OrderMassCancelReport；W；X 的每项）。被拒绝的下单的 ExecutionReport 与 OrderMassCancelReport：请求指明了一个存在的市场时带该市场的四个字段；否则回显请求的 <code>Symbol</code> 与 <code>MarketType</code>（未发送时为 <code>0</code>），请求带了 <code>SecurityID</code> 时也回显 <code>SecurityID</code> 与 <code>SecurityIDSource</code>（未发送时为 <code>8</code>）。<br>
+    <b>请求</b>（D、E 的每条腿、F、G、q、AF、V 的每个合约、x）用 <code>Symbol</code> 与 <code>MarketType</code>，或用 <code>SecurityID</code> 指明市场：
+    <ul>
+      <li><code>MarketType</code> 可不发送，不发送即 <code>0</code>；发送的值在该 <code>Symbol</code> 下没有市场时拒绝，<code>Text</code> 为 <code>no market btc_usdt with MarketType 1</code>（Symbol 与值按请求替换）。</li>
+      <li><code>SecurityID</code> 可选（大小写不限）。发送时由它确定市场，<code>Symbol</code> 可不发送；但 MarketDataRequest（V）的每个合约仍须带 <code>Symbol</code>（它是重复组的第一个字段），其中的 <code>SecurityID</code> 用于核对。拒绝的 <code>Text</code>：<code>SecurityIDSource</code> 随 48 发送且不是 <code>8</code>：<code>SecurityIDSource (22) must be 8</code>；没有这个市场 ID 的市场：<code>no market with SecurityID 0x3f9c…</code>（市场 ID 按请求发送的原样）；同时发送的 <code>Symbol</code> 或 <code>MarketType</code> 与该市场不符：<code>SecurityID 0x3f9c… is not btc_usdt with MarketType 0</code>（Symbol 与 MarketType 为请求的值，未发送的一项为该市场的值）。不带 48 的 22 被忽略。</li>
+    </ul>
+    以上拒绝都按该消息对未知合约的方式（附录 A；AssetList 没有 Text，回复 <code>560 = 2</code>）。F、G 指明的市场不是订单的市场时，按 Symbol 与订单不一致拒绝（<code>102 = 99</code>）。<br>
+    <b>建议</b>：客户端按市场 ID 保存自己的状态（订单、订单簿、持仓等），<code>Symbol</code> 只用于显示。0.16 的客户端不需要修改，请求可以不带 48；但须接受消息中、包括重复组每项中（X、AssetList）新增的 48 与 22：遇到未预期的字段就结束该项的解析器会丢失该项的价格与数量。<br>
+    <code>SecurityType (167)</code> 保留不用：交易所不发送，请求中的 167 被忽略（0.15 的 <code>167 = SPOT</code> 已撤销）。<code>Product (460)</code> 不使用。可交易资产（asset，即交易对）列表与参数（含每个市场的市场 ID）用资产列表请求 AssetListRequest（5.7）获取。</li>
+  <li><b>价格</b>：<code>Price (44)</code> 为每 1 个 base 代币的 quote 价格，十进制。必须落在该市场 tick 上（<code>Price × price_scale</code> 为整数）。</li>
+  <li><b>数量</b>：<code>OrderQty (38)</code> 等以 base 代币计，十进制。必须是 lot（<code>RoundLot (561)</code>）的整数倍，且订单金额不小于最小名义金额。</li>
+  <li><b>不取整</b>：不能精确换算的价格或数量直接拒绝，交易所不会替客户端取整。</li>
+  <li><b>手续费</b>：买卖双方都以 quote 代币支付。每笔成交的手续费 = 成交额（<code>LastQty × LastPx</code>）× maker 或 taker 费率，向下取整到 quote 代币的最小单位。
+    <ul>
+      <li>买方付出成交额加手续费，收到全部 <code>LastQty</code> 的 base。</li>
+      <li>卖方付出 <code>LastQty</code> 的 base，收到成交额减手续费。</li>
+      <li>例：在 <code>btc_usdt</code> 以 101 成交 0.02，taker 费率 20 基点，手续费为 0.00404 USDT。买方为 taker 时付出 2.02404 USDT，收到 0.02 BTC；卖方为 taker 时付出 0.02 BTC，收到 2.01596 USDT。</li>
+    </ul>
+    <code>AvgPx (6)</code> 与 <code>LastPx (31)</code> 都不含手续费。</li>
+  <li><b>买单的冻结</b>：限价买单冻结 <code>OrderQty × Price</code> 加手续费，手续费按 maker、taker 费率中较高的计算（IOC / FOK 按 taker）。可用的 quote 余额只够成交额、不够手续费时，下单被拒绝（<code>insufficient_balance</code>）。卖单只冻结 <code>OrderQty</code> 的 base。</li>
+</ul>
+
+<h3 id="s4-2"><span class="n">4.2.</span>订单类型与有效期</h3>
+<table>
+  <thead><tr><th>属性</th><th>支持</th><th>FIX</th><th>不支持</th></tr></thead>
+  <tbody>
+    <tr><td>订单类型</td><td>限价、止损（触发后为市价）、止损限价、触及市价（Market If Touched）</td><td><code>OrdType (40) = 2</code> / <code>3</code> / <code>4</code> / <code>J</code>；3、4、J 带触发价 <code>StopPx (99)</code>（4.11）</td><td>市价 1、挂钩 P 及其他</td></tr>
+    <tr><td>触发方向</td><td>向上、向下</td><td><code>TriggerPriceDirection (1109) = U</code> / <code>D</code>；不发送时推断（见下）</td><td>其他取值</td></tr>
+    <tr><td>有效期</td><td>GTC（默认）、IOC、FOK；止损市价（3、J）只能 IOC（默认）或 FOK</td><td><code>TimeInForce (59) = 1</code> / <code>3</code> / <code>4</code></td><td>DAY 0、OPG 2、GTX 5、GTD 6、CLO 7</td></tr>
+    <tr><td>组合</td><td>OCO（二选一止损对）、TP/SL（限价单成交后自动下的止盈 / 止损单）</td><td>OCO：<code>NewOrderList (E)</code> + <code>ContingencyType (1385) = 1</code>（4.12）；TP/SL：限价单上的自定义 tag（4.13）</td><td>止损单带 TP/SL、修改 OCO 的腿</td></tr>
+    <tr><td>只做 maker</td><td>post-only</td><td><code>ExecInst (18) = 6</code>（Participate don't initiate）</td><td>其他 ExecInst 值</td></tr>
+    <tr><td>方向</td><td>买、卖</td><td><code>Side (54) = 1</code> / <code>2</code></td><td>卖空、交叉等 3–G</td></tr>
+    <tr><td>其他</td><td>—</td><td></td><td>跟踪止损、冰山（MaxFloor / MaxShow）、最小成交量 MinQty、全部成交 AON、延迟生效、到期时间（GTD）、按金额下单</td></tr>
+  </tbody>
+</table>
+<ul>
+  <li><b>IOC</b>：立即与对手盘成交，剩余部分撤销（<code>ExecType = 4</code>，<code>Text = ioc_reject</code>）。</li>
+  <li><b>FOK</b>：对手盘能全部成交时立即全部成交；否则整单撤销，不产生任何成交（<code>ExecType = 4</code>，<code>Text = ioc_reject</code>）。FOK 订单不会部分成交，也不会挂单。</li>
+  <li><b>post-only</b>：若新订单会立即成交，整单被拒绝（<code>ExecType = 8</code>），不产生成交。改单使 post-only 订单会立即成交时，改单被拒绝（OrderCancelReject），原订单不变。止损限价单可以是 post-only（触发后的限价单按 post-only 处理）；止损市价单不可以。</li>
+  <li><b>触发方向</b>：发送 <code>TriggerPriceDirection (1109)</code> 时按其取值：<code>U</code> 成交价涨到或高于 <code>StopPx</code> 时触发，<code>D</code> 跌到或低于 <code>StopPx</code> 时触发。不发送时按 FIX 惯例推断：<code>OrdType 3</code> / <code>4</code> 买单为 <code>U</code>、卖单为 <code>D</code>（传统止损）；<code>OrdType J</code>（Market If Touched）方向相反，买单为 <code>D</code>、卖单为 <code>U</code>（止盈式）。<code>J</code> 与 <code>3</code> 一样，触发后以市价执行。</li>
+  <li><b>不支持</b>：跟踪止损、GTD、止损单（3 / 4 / J）带 TP/SL tag、修改 OCO 的腿（含成对的 TP/SL 子单），均拒绝（附录 A）。</li>
+</ul>
+
+<h3 id="s4-3"><span class="n">4.3.</span>标识符</h3>
+<table>
+  <thead><tr><th>Tag</th><th>字段</th><th>类型</th><th>谁分配</th><th>规则</th></tr></thead>
+  <tbody>
+    <tr><td class="tag">11</td><td>ClOrdID</td><td>String</td><td>客户端</td><td>每个请求（D、F、G、q、E 中每条腿）一个新值；≤ 36 个可打印 ASCII 字符；<b>同一账户内永久唯一，不可按日复用</b>。推荐 UUID v7。<span class="st s-g">G1</span></td></tr>
+    <tr><td class="tag">41</td><td>OrigClOrdID</td><td>String</td><td>客户端</td><td>指向订单：可以是该订单任一先前请求的 ClOrdID（下单、某次改单）。</td></tr>
+    <tr><td class="tag">37</td><td>OrderID</td><td>String</td><td>交易所</td><td>订单 ID（<code>0x</code> + 64 位 hex），整个订单生命周期不变，改单后也不变。例外：止损单触发后成为一个新的订单，之后的回报中 OrderID 为触发后订单的 ID（4.11）。F、G、H 中可代替 OrigClOrdID 使用（止损单的两个 OrderID 都可以）。TP/SL 子单没有客户端的 ClOrdID，其回报中 ClOrdID 即子单的 OrderID；F、G、H 可在 37 或 41（H 为 11）中用这个值指代子单（4.13）。</td></tr>
+    <tr><td class="tag">17</td><td>ExecID</td><td>String</td><td>交易所</td><td>每条回报唯一。来自执行记录的回报：desk 的 <code>exec_seq</code>（整数，按账户递增）<span class="st s-g">G2</span>；没有执行记录的回报（状态应答 <code>150 = I</code>、拒绝）：<code>S&lt;毫秒&gt;-&lt;n&gt;</code>，从不是纯数字。</td></tr>
+    <tr><td class="tag">198</td><td>SecondaryOrderID</td><td>String</td><td>交易所</td><td>该回报对应请求的内部请求 ID（仅供排查问题）。</td></tr>
+  </tbody>
+</table>
+<div class="note"><b>重复 ClOrdID</b>：同一 ClOrdID、相同条款的请求视为重发，交易所不会再下一单，而是按原请求的当前状态回复（例如下单重发回复一条 <code>ExecType = I</code> 的状态回报）。同一 ClOrdID、不同条款时拒绝：下单 <code>OrdRejReason (103) = 6</code>，撤/改单 <code>CxlRejReason (102) = 6</code>。被同步拒绝（未被接收）的请求不占用其 ClOrdID。</div>
+
+<h3 id="s4-4"><span class="n">4.4.</span>订单生命周期</h3>
+<pre>                 ┌──────────── 8 Rejected
+D ──▶ A PendingNew ┤
+                 └──▶ 0 New ──▶ 1 PartiallyFilled ──▶ 2 Filled
+                        │              │
+                        ├──────────────┴──▶ 4 Canceled（撤单、IOC 剩余、FOK 未能全部成交、断线撤单等）
+                        └──────────────────▶ C Expired
+       G ──▶ E PendingReplace ──▶ 5 Replaced（状态回到 0 或 1）
+       F ──▶ 6 PendingCancel  ──▶ 4 Canceled</pre>
+<ul>
+  <li><code>PendingNew</code>：交易所已接收，撮合尚未确认。<code>New</code>：撮合已接收，订单生效（IOC、FOK 也会先收到 New，随后是成交或撤销）。</li>
+  <li><code>PendingCancel (6)</code>、<code>PendingReplace (E)</code> 在 G4 完成前不发送：撤单、改单被接收后，下一条回报就是结果（<code>4</code>、<code>5</code> 或 OrderCancelReject）。</li>
+  <li>订单可能被<b>暂停</b>（suspended）：某次成交结算失败时撮合暂停该订单，恢复前不再成交；恢复后回到原状态，若被运营判定失效则撤销。回报：<code>ExecType = 9</code> / <code>D</code> <span class="st s-g">G4</span>。</li>
+  <li>止损单在触发前不在订单簿上，其生命周期见 4.11；OCO 见 4.12，TP/SL 子单见 4.13。</li>
+  <li>每种 ExecType / OrdStatus 的含义与字段见 5.8。</li>
+</ul>
+
+<h3 id="s4-5"><span class="n">4.5.</span>改单</h3>
+<p>活跃订单用 OrderCancelReplaceRequest（5.3）修改。与部分交易所不同，<b>未出现的可选字段保持原值</b>（例如不发 <code>Price</code> 即价格不变），不会被重置为默认值。</p>
+<div class="caption">允许修改</div>
+<ul>
+  <li>增加或减少订单数量（<code>OrderQty</code> 为新的总数量，须大于已成交数量）</li>
+  <li>修改限价</li>
+  <li>未触发的止损单：修改触发价 <code>StopPx</code>（4.11）</li>
+</ul>
+<div class="caption">不允许修改</div>
+<ul>
+  <li>方向、合约、订单类型、触发方向（1109）</li>
+  <li>OCO 的腿、成对的 TP/SL 子单（4.12、4.13）；已触发订单的 StopPx</li>
+  <li>有效期、post-only <span class="st s-g">G6</span></li>
+  <li>把数量减到不大于已成交数量（应改用撤单）</li>
+  <li>修改已结束的订单（成交完、已撤、已过期、已拒绝）</li>
+  <li>条款完全不变的改单</li>
+  <li>前一个改单尚未得到撮合答复时再次改单（<code>CxlRejReason = 3</code>）</li>
+  <li>改单后 post-only 订单会立即成交</li>
+</ul>
+<div class="caption">表：改单与时间优先级</div>
+<table>
+  <thead><tr><th>改单动作</th><th>在订单簿中的优先级</th></tr></thead>
+  <tbody>
+    <tr><td>修改价格</td><td>丢失</td></tr>
+    <tr><td>增加数量</td><td>丢失</td></tr>
+    <tr><td>减少数量（价格不变）</td><td>保持</td></tr>
+    <tr><td>同时改价并减量</td><td>丢失</td></tr>
+  </tbody>
+</table>
+<p class="meta">依据：match-engine <code>orders/intent.rs</code> <code>modify_priority</code>，pool order 的改单与链上订单走同一规则。</p>
+
+<h3 id="s4-6"><span class="n">4.6.</span>撤单</h3>
+<ul>
+  <li>单笔撤单用 OrderCancelRequest（5.2）。若订单正有成交或改单在途，撮合会拒绝撤单（<code>CxlRejReason = 3</code>），客户端可稍后重试。</li>
+  <li>下单后极短时间内撤单，两者可能在交易所内抵消，直接回复 <code>ExecType = 4</code>，订单从未进入订单簿。</li>
+  <li>批量撤单用 OrderMassCancelRequest（5.5）：全部或按合约，可用 <code>OrderTypeFilter (21030)</code> 只撤限价单或只撤止损单。批量撤单对每笔订单持续生效直到订单结束（被拒的撤单会自动重试）。</li>
+  <li>撤销 OCO 的任一腿即撤销整对（4.12）。</li>
+</ul>
+
+<h3 id="s4-7"><span class="n">4.7.</span>断线撤单</h3>
+<p>下单会话的 Logon 中 <code>CancelOnDisconnect = Y</code> 时，网关在会话期间为该做市商维持 15 秒的撤单倒计时（desk 的 <code>mm_cancelAllAfter</code>），每 5 秒续期一次。会话结束（Logout、TCP 断开、TestRequest 超时）时，网关关闭该会话与交易所的连接，交易所随即撤销该做市商全部活跃订单（含未触发的止损单）并停止其算法单。网关无法续期时（例如网关故障），倒计时最迟 15 秒后到期，同样撤单。交易所自身故障期间不会撤单。同一把 key 的其他会话（行情、回报抄送、JSON-RPC）各自独立，不影响也不延长这个倒计时。</p>
+
+<h3 id="s4-8"><span class="n">4.8.</span>时钟、限流与可用性</h3>
+<ul>
+  <li><code>SendingTime (52)</code>：会话层检查每条消息，须在网关时钟 ±120 秒内，否则会话 Reject（<code>373 = 10</code>）并登出。Logon 的 <code>SendingTime</code> 另由交易所按前 5 秒、后 1 秒检查（3.4）。</li>
+  <li><code>TransactTime (60)</code> 须在交易所时钟 ±5 秒内（由网关检查），否则拒绝（下单 <code>OrdRejReason = 8</code> Stale order）。</li>
+  <li>带 <code>PossDupFlag = Y</code> 或 <code>PossResend = Y</code> 的请求<b>先按 ClOrdID 查找</b>：已存在则回复该请求的当前状态（<code>ExecType = I</code>），不再检查时间；不存在才按上一条检查时间。这样重发的旧订单不会被误报为拒绝。</li>
+  <li>按 API key 限流；超限回复 BusinessMessageReject，<code>380 = 0</code>，<code>Text = rate_limited</code>。</li>
+  <li>交易所启动追赶期间回复 <code>380 = 4</code>（Application not available）。</li>
+  <li>市场被运营暂停时，下单和改单被拒绝（<code>OrdRejReason = 2</code>），撤单仍可执行。</li>
+  <li>自成交：当前会与自己挂单成交的下单或改价被拒绝（<code>Text = self_trade</code>）；此规则计划取消。</li>
+</ul>
+
+<h3 id="s4-9"><span class="n">4.9.</span>行情</h3>
+<p>行情在行情会话（MD：Logon 带 <code>TargetSubID (57) = MD</code>，<code>TargetCompID = CURATED</code>，3.1）上提供，是公开数据，不需要交易权限。网关直接读取 match-engine 的订单簿流与成交流（Kafka 上的 <code>me.orderbook</code>、<code>me.decision</code>），不经过 mm_pool_desk，也不经过 pipeline 的推送频道。订阅用 MarketDataRequest（5.13），快照为 W（5.14），增量为 X（5.15），拒绝为 Y（5.16）。</p>
+<table>
+  <thead><tr><th>内容</th><th>MDEntryType (269)</th><th>来源</th><th>规则</th></tr></thead>
+  <tbody>
+    <tr><td>订单簿（按价格聚合）</td><td><code>0</code> Bid、<code>1</code> Offer</td><td>快照：match-engine <code>view_orderbook</code>（每边最多 1000 档）；之后：<code>me.orderbook</code> 的每一条记录</td><td>只提供聚合订单簿（<code>AggregatedBook = Y</code>），不提供逐笔订单。</td></tr>
+    <tr><td>成交</td><td><code>2</code> Trade</td><td><code>me.decision</code> 的每一笔成交</td><td><b>逐笔</b>，每笔有市场内唯一的 <code>TradeID (21031)</code>；主动方见 <code>AggressorSide (21001)</code>（附录 C）。</td></tr>
+  </tbody>
+</table>
+<ul>
+  <li><b>逐条发布</b>：每条改变了订阅所显示档位的订单簿记录发送一条 X，不合并、不抽样；每笔成交发送一条 X。</li>
+  <li><b>序号</b>：订单簿的每次变化都有 match-engine 的序号 <code>clob_seq</code>（每个市场连续）。W 带 <code>BookSeq (21032)</code>，即快照所反映的序号；X 的每个 Bid / Offer 项带其记录的 <code>BookSeq</code>。客户端可据此确认增量紧接快照、与其他数据源对齐。</li>
+  <li><b>档位深度</b>：<code>MarketDepth (264)</code> = 0 为 500 档（上限）、1 为最优价（BBO，变化即推送）、N 为前 N 档（N ≤ 500）。网关维护完整订单簿并按 N 档裁剪：档位进入前 N 档时发 New，离开时发 Delete。</li>
+  <li><b>一致性</b>：网关按 <code>clob_seq</code> 把快照与增量对齐。订单簿流出现缺口，或快照截断（1000 档）的一侧已知档位少于 500 时，网关重新加载订单簿，并为该市场的每个订阅重新发送一条 W，客户端用它替换本地订单簿。重新加载期间该市场不发送 X；超过 1 秒仍未完成时，先发送一条不含买卖档位的 W（订单簿暂不可用），恢复后再发送完整的 W。FIX 会话本身保证 W / X 的顺序与完整性。</li>
+  <li><b>发送队列</b>：每个行情会话有一个 4096 条的发送队列。客户端读得太慢、队列满时，丢弃该会话的消息，直到队列清空；之后为丢过消息的每个订阅重新发送一条 W。网关内部处理落后时，同样重新发送 W；期间错过的成交不再补发。其他会话不受影响。</li>
+  <li><b>订阅数</b>：每个会话最多 20 个活跃订阅（<code>263 = 1</code>），每个订阅可含多个合约；超过时回复 Y，<code>281 = 2</code>。</li>
+  <li><b>当日统计</b>（开盘、最高、最低、成交量）不提供，请求时回复 Y，<code>281 = 8</code>。K 线请用做市商 API 或推送频道 <code>kline:&lt;market_type&gt;:&lt;symbol&gt;:&lt;interval&gt;</code>。</li>
+  <li><b>断线</b>：订阅随会话结束。重连后需重新订阅；行情不会通过 ResendRequest 重发（3.1）。</li>
+  <li><b>数值</b>：价格与数量的换算同 4.1。W 与 X 的每项都带 <code>Symbol</code> 与紧随其后的 <code>MarketType (21009)</code>（现货为 <code>0</code>）、<code>SecurityID (48)</code>（市场 ID）、<code>SecurityIDSource (22) = 8</code>（4.1）；客户端按市场 ID 区分订单簿。</li>
+  <li><b>可用性</b>：网关未接入行情源，或某市场的订单簿尚未加载、已不可用（重新加载超过 1 秒）时，含 Bid / Offer 的订阅请求回复 BusinessMessageReject，<code>380 = 4</code>，<code>Text</code> 如 <code>the order book of btc_usdt is not available now; try again</code>；只订阅成交的请求照常接受。订单簿正在重新加载（1 秒内）时，订阅在加载完成后收到 W。</li>
+</ul>
+
+<h3 id="s4-10"><span class="n">4.10.</span>列表下单（v1.1）</h3>
+<p>NewOrderList（5.17）一次提交多笔限价单，例如同时挂多档报价。对应 desk 的批量下单 <code>mm_placeOrders</code>。</p>
+<p><b>v1</b>：NewOrderList 只接受 OCO（<code>1385 = 1</code>，4.12）。不带 <code>1385 = 1</code> 的列表整表拒绝：ListStatus <code>429 = 2</code>，<code>431 = 7</code>，<code>1386 = 99</code>，<code>ListStatusText (444)</code> 为原因（<code>unsupported: only OCO lists (ContingencyType 1) are taken</code>）；<code>ContingencyType (1385)</code> 仅在列表带了时原样回显。ListCancelRequest（K）与 ListStatusRequest（M）回复 BusinessMessageReject，<code>380 = 3</code>。</p>
+<ul>
+  <li><b>不是原子操作</b>：列表中每笔订单单独校验、单独接受或拒绝；一笔被拒不影响其他订单。每笔订单照常收到自己的 ExecutionReport（ClOrdID 为该笔订单的 ClOrdID）。</li>
+  <li><b>规模</b>：每个列表最多 50 笔（<code>TotNoOrders (68)</code> ≤ 50），必须在一条消息内发完（不支持分片，<code>LastFragment</code> 只能为 <code>Y</code> 或不发送）。</li>
+  <li><b>类型</b>：<code>BidType (394) = 3</code>（No bidding process），<code>ListExecInstType (433)</code> 不发送或为 <code>1</code>（Immediate）。没有竞价流程，所以不支持 ListExecute。</li>
+  <li><b>订单</b>：列表内每笔订单的字段与限制同 NewOrderSingle（4.2、5.1）。列表内可混合不同合约与方向。</li>
+  <li><b>ListID</b>：客户端分配，同一账户内永久唯一。ListCancelRequest（5.18）与 ListStatusRequest（5.19）用它指代整个列表。</li>
+  <li><b>撤销列表</b>：撤销列表中所有仍活跃的订单，等同于对每笔订单发送 OrderCancelRequest；已结束的订单不受影响。</li>
+  <li><b>时间</b>：NewOrderList 没有顶层 <code>TransactTime</code>；按每笔订单的 <code>TransactTime</code>，未发送时按消息头 <code>SendingTime (52)</code> 检查 ±5 秒（4.8）。</li>
+</ul>
+
+<h3 id="s4-11"><span class="n">4.11.</span>止损单</h3>
+<p>止损单在成交价到达触发价之前不在订单簿上；到达后它成为一个新的订单（<b>触发后订单</b>）：止损限价成为限价单，止损（3）与触及市价（J）成为市价单。对应 desk 的 <code>mm_placeOrder</code>，<code>order_type</code> = <code>stop_limit</code> / <code>stop_market</code>，<code>trigger_price</code>，<code>trigger_direction</code> = <code>above</code> / <code>below</code>。</p>
+<pre>D（40 = 3 / 4 / J）──▶ A PendingNew ──▶ 0 New（636 = N，未触发）
+                                          │ 成交价到达 StopPx
+                                          ▼
+                         D Restated（39 = 0，636 = Y，带 21010 / 21011 / 21012；每笔止损单一条）
+                                          │ 之后是触发后订单的回报（37 = 触发后订单，21013 = 止损单）
+                                          ├──▶ F Trade … ──▶ 2 Filled
+                                          ├──▶ 4 Canceled（21017 = triggered_unfilled：既未成交也未挂单）
+                                          └──▶ 4 / C（撤单、IOC / FOK 剩余等，同 4.4）</pre>
+<ul>
+  <li><b>下单</b>：NewOrderSingle（5.1）<code>OrdType</code> = <code>3</code> / <code>4</code> / <code>J</code>，<code>StopPx (99)</code> 为触发价（落在 tick 上）；止损限价（4）另带限价 <code>Price (44)</code>，3 与 J 不带 Price。触发方向见 4.2。有效期：止损限价 GTC（默认）/ IOC / FOK，可 post-only；3 与 J 为 IOC（默认）或 FOK。</li>
+  <li><b>冻结</b>：止损单从被接收起就冻结资金：止损限价按限价冻结；止损市价买单冻结 <code>OrderQty × StopPx</code> 加手续费的 quote，卖单冻结 <code>OrderQty</code> 的 base。买单冻结的手续费同 4.1。止损市价买单触发后以冻结的金额为预算，成交额与手续费都从中支付，成交价高于 StopPx 时买到的数量少于 OrderQty。</li>
+  <li><b>上限</b>：止损单计入活跃订单，且每个市场另有活跃止损单数量上限（默认 30），超过时拒绝（<code>OrdRejReason = 3</code>）。reduce-only 状态的做市商不能下止损单（<code>103 = 99</code>，<code>Text = mm_reduce_only</code>）。市场暂停时止损单的下单和改单被拒绝，撤单仍可执行。</li>
+  <li><b>确认</b>：撮合接收后 <code>ExecType = 0</code>，<code>OrdStatus = 0</code>，<code>WorkingIndicator (636) = N</code>（未触发）。</li>
+  <li><b>触发</b>：在止损单的 ClOrdID 与 OrderID 上发送一条 <code>ExecType = D</code>（Restated；每笔止损单只发送一条，且在其触发后订单的任何回报之前），<code>OrdStatus = 0</code>，<code>636 = Y</code>，并带 <code>TriggeredPrice (21010)</code>（触发它的成交价：向下触发取最低成交价，向上触发取最高成交价）、<code>TriggeredTime (21011)</code>、<code>TriggeredOrderID (21012)</code>（触发后订单的 OrderID）。</li>
+  <li><b>回报中的 OrdType</b>：交易所不区分 <code>3</code> 与 <code>J</code>（都是止损市价单），回报按触发方向确定：方向与止损（3）的推断方向（4.2）相反时为 <code>J</code>，否则为 <code>3</code>。因此以 <code>40 = 3</code> 下单并显式发送相反方向的 <code>1109</code> 时，回报为 <code>40 = J</code>；OCO 的腿与 TP/SL 子单同样如此。改单（5.3）对止损市价单发送 <code>3</code> 或 <code>J</code> 均可。</li>
+  <li><b>触发后</b>：触发后订单的回报仍使用止损单的 ClOrdID、<code>OrdType</code> 与 <code>StopPx</code>（与回报中止损单的相同），<code>636 = Y</code>，<code>OrderID (37)</code> 为触发后订单的 ID，<code>StopOrderID (21013)</code> 为止损单的 OrderID。</li>
+  <li><b>触发后未成交</b>：触发后订单既未成交也未能挂单时结束：<code>ExecType = 4</code>，<code>OrdStatus = 4</code>，<code>CloseReason (21017) = triggered_unfilled</code>。</li>
+  <li><b>改单</b>：未触发的止损单可用 OrderCancelReplaceRequest（5.3）修改 <code>OrderQty</code>、<code>Price</code>（仅止损限价）与 <code>StopPx</code>；<code>OrdType</code>、<code>Side</code>、<code>1109</code>、<code>TimeInForce</code>、<code>ExecInst</code> 若发送须与订单一致。触发后订单按限价单修改（不能再改 StopPx）。</li>
+  <li><b>撤单</b>：OrderCancelRequest（5.2），<code>OrigClOrdID</code> 为止损单的 ClOrdID，或 <code>OrderID</code> 为止损单或触发后订单的 ID。批量撤单可用 <code>OrderTypeFilter (21030)</code> 选择订单类型（5.5）。</li>
+  <li><b>查询</b>：OrderStatusRequest（5.4）返回止损单（未触发）或其触发后订单（已触发，带 21013）。OrderMassStatusRequest（5.6）可用 21030 过滤。</li>
+</ul>
+
+<h3 id="s4-12"><span class="n">4.12.</span>OCO</h3>
+<p>OCO（one-cancels-the-other）是同一方向、同一数量的两笔止损单：一笔止盈（TP）、一笔止损（SL），一笔触发时另一笔被撤销。两笔共用一份冻结（两笔中要求较大的一笔，买单含手续费，同 4.1）。对应 desk 的 <code>mm_placeOco {market, side, quantity, tp, sl}</code>。</p>
+<ul>
+  <li><b>下单</b>：NewOrderList（5.17），<code>ContingencyType (1385) = 1</code>，<code>BidType (394) = 3</code>，<code>TotNoOrders (68) = NoOrders (73) = 2</code>。每条腿带自己的 <code>ClOrdID</code>，<code>Symbol</code>、<code>Side</code>、<code>OrderQty</code> 两腿相同，<code>OrdType</code> = <code>3</code> 或 <code>4</code>，<code>StopPx</code>，<code>TriggerPriceDirection (1109)</code> 必填且一腿 <code>U</code>、一腿 <code>D</code>，止损限价腿带 <code>Price</code>，<code>TimeInForce</code> 同 4.11。腿上不能带 TP/SL tag。</li>
+  <li><b>ID</b>：<code>ListID</code> 与两条腿的 <code>ClOrdID</code> 须互不相同，且都未被该账户用过：账户的所有 ClOrdID 与 ListID 共用一个命名空间，永久唯一（4.3）。相同时整对拒绝；用过的 ID 按重复 ClOrdID 拒绝整对（每条腿 <code>OrdRejReason = 6</code>）。带 <code>PossResend = Y</code> 重发同一 E（ListID、两腿 ClOrdID 与条款都不变）时，回复已接收的那一对，不会再下单。</li>
+  <li><b>TP 与 SL</b>：由方向与触发方向确定：卖出时 <code>U</code> 腿为 TP、<code>D</code> 腿为 SL；买入时 <code>D</code> 腿为 TP、<code>U</code> 腿为 SL。</li>
+  <li><b>ListID</b>：<code>ListID (66)</code> 由客户端分配，同一账户内永久唯一（同 4.10）。交易所的组 ID 在 <code>GroupID (21016)</code> 中回报。</li>
+  <li><b>原子性</b>：两腿一起接受或一起拒绝。接受：一条 ListStatus（<code>429 = 4</code> ExecStarted，<code>431 = 3</code> Executing，带 1385、21016），随后每条腿各自的 ExecutionReport（<code>150 = A</code>，再 <code>0</code>，<code>636 = N</code>），带 <code>ListID</code>、<code>ContingencyType = 1</code>、<code>SiblingOrderID (21015)</code>（另一腿的 OrderID）与 <code>GroupID</code>。拒绝：一条 ListStatus（<code>429 = 2</code>，<code>431 = 7</code> Reject，<code>ListRejectReason (1386) = 99</code>，<code>ListStatusText (444)</code> 为原因码），每条腿一条 <code>150 = 8</code>。</li>
+  <li><b>触发</b>：触发的腿按 4.11 回报（一条 <code>150 = D</code>）；接着另一腿 <code>150 = 4</code>，<code>39 = 4</code>，带 <code>SiblingOrderID</code>（触发的腿）与 <code>CloseReason (21017) = oco</code>；之后才是触发后订单的回报。随后 ListStatus <code>429 = 5</code> AllDone，<code>431 = 6</code>。</li>
+  <li><b>撤销</b>：OrderCancelRequest 指向任一腿（<code>OrigClOrdID</code> 为腿的 ClOrdID 或 ListID，或 <code>OrderID</code> 为腿的 ID）撤销整对：每条腿一条 <code>150 = 4</code>，随后 ListStatus <code>429 = 5</code>，<code>431 = 6</code>。ListCancelRequest（5.18）不在 v1 中（<code>380 = 3</code>）。</li>
+  <li><b>改单</b>：OCO 的腿不能修改：OrderCancelReplaceRequest 回复 OrderCancelReject，<code>434 = 2</code>，<code>102 = 99</code>，<code>Text = not_modifiable</code>。要改条款，请撤销整对后重新下单。</li>
+  <li><b>查询</b>：对每条腿的 OrderStatusRequest（ListStatusRequest（5.19）为 v1.1）。</li>
+</ul>
+
+<h3 id="s4-13"><span class="n">4.13.</span>TP/SL</h3>
+<p>限价单（<code>OrdType = 2</code>）可带止盈（TP）和 / 或止损（SL）模板，用 NewOrderSingle 上的自定义 tag 表达（5.1，附录 C）。每当这笔限价单（父订单）成交，交易所按模板为它下子单。对应 desk <code>mm_placeOrder</code> 的 <code>tp</code> / <code>sl</code> 模板 <code>{order_type, trigger_price, trigger_direction, price}</code>。</p>
+<table>
+  <thead><tr><th>Tag</th><th>字段</th><th>类型</th><th>说明</th></tr></thead>
+  <tbody>
+    <tr><td class="tag">21020 / 21024</td><td>TpOrdType / SlOrdType</td><td>子单类型：<code>3</code> 止损市价、<code>4</code> 止损限价。发送某个模板的任一 tag 时必填。</td></tr>
+    <tr><td class="tag">21021 / 21025</td><td>TpTriggerPx / SlTriggerPx</td><td>子单的触发价，落在 tick 上。同上必填。</td></tr>
+    <tr><td class="tag">21022 / 21026</td><td>TpTriggerDirection / SlTriggerDirection</td><td><code>U</code> / <code>D</code>。不发送时推断：子单方向与父订单相反；父订单为买单时 TP 为 <code>U</code>、SL 为 <code>D</code>，为卖单时 TP 为 <code>D</code>、SL 为 <code>U</code>。</td></tr>
+    <tr><td class="tag">21023 / 21027</td><td>TpPx / SlPx</td><td>子单的限价：类型为 <code>4</code> 时必填，为 <code>3</code> 时不得发送。</td></tr>
+  </tbody>
+</table>
+<ul>
+  <li><b>子单</b>：父订单每一步撮合成交后，其所得冻结给子单，每个模板下一笔与父订单方向相反的止损单。父订单为买单时，所得是成交的全部 base；为卖单时，所得是扣除手续费后的 quote，子单（买单）的成交额与手续费都从中支付。子单数量由所得计算（以撮合的计算为准），不一定等于成交数量。两个模板都有时，这两笔子单是一对 OCO：一笔触发时另一笔被撤销，<code>CloseReason (21017) = oco</code>。</li>
+  <li><b>回报</b>：每笔子单由交易所主动发送 ExecutionReport（没有客户端请求）：先 <code>150 = 0</code>，<code>39 = 0</code>，<code>636 = N</code>，<code>ClOrdID</code> 与 <code>OrderID</code> 均为子单的 OrderID，带 <code>ParentOrderID (21014)</code>（父订单的 OrderID）、<code>OrdType</code>、<code>StopPx</code>、<code>1109</code> 与子单数量。成对的子单另带 <code>ListID (66)</code>（TP 子单的 OrderID）、<code>ContingencyType (1385) = 1</code>、<code>SiblingOrderID (21015)</code> 与 <code>GroupID (21016)</code>（父订单的 OrderID）；不发送 ListStatus。之后子单按止损单回报（4.11）。</li>
+  <li><b>撤单、改单与查询</b>：子单的 ClOrdID 就是它的 OrderID；F、G 用这个值作为 <code>OrderID (37)</code> 或 <code>OrigClOrdID (41)</code>，H 作为 37 或 <code>ClOrdID (11)</code>。单独的子单可像未触发的止损单一样修改；成对的子单是 OCO 的腿：撤销任一笔撤销整对，不能修改（4.12）。</li>
+  <li><b>未下的子单</b>：子单的冻结所得换算出的数量为 0、不足一个 lot 或低于市场最小名义金额时，该子单不下单，<b>也没有任何回报</b>；父订单为它冻结的所得被释放。上报此情形由 match-engine #227 跟踪。</li>
+  <li><b>限制</b>：TP/SL tag 只能出现在限价单上；止损单（3 / 4 / J）或 OCO 的腿带 TP/SL tag 时拒绝（<code>OrdRejReason = 11</code>）。</li>
+</ul>
+
+<!-- ====================================================================== 5 -->
+<h2 id="s5"><span class="n">5.</span>应用消息</h2>
+<div id="appmsgs"></div>
+
+<!-- ====================================================================== A-D -->
+<h2 id="sa"><span class="n">附录 A.</span>拒绝与原因码</h2>
+<div id="reasons"></div>
+
+<h2 id="sb"><span class="n">附录 B.</span>数据类型</h2>
+<p>每个字段的类型见各消息字段表的“类型”列，取自网关的数据字典（<code>FIX44-desk.xml</code>）。</p>
+<table>
+  <thead><tr><th>类型</th><th>格式</th><th>示例</th></tr></thead>
+  <tbody>
+    <tr><td>Price / Qty / Amt</td><td>十进制，无指数，无千分位；小数位不超过市场精度</td><td><code>65000.25</code>、<code>0.0123</code></td></tr>
+    <tr><td>UTCTimestamp</td><td><code>YYYYMMDD-HH:MM:SS.sss</code>（UTC，毫秒）</td><td><code>20261130-08:00:00.123</code></td></tr>
+    <tr><td>String</td><td>可打印 ASCII；ClOrdID ≤ 36 字符</td><td><code>0193a1f2-7c3e-7b8a-9f1d-2c4e5a6b7c8d</code></td></tr>
+    <tr><td>OrderID</td><td><code>0x</code> + 64 位小写 hex</td><td><code>0x9b1e…</code></td></tr>
+    <tr><td>Symbol</td><td>小写 <code>base_quote</code>，在交易所的市场列表中、同一市场类型内唯一；便于阅读的名称，市场以 SecurityID (48) 标识（4.1）</td><td><code>btc_usdt</code></td></tr>
+    <tr><td>MarketType (21009)</td><td>int，市场类型（4.1）：desk API 的市场类型编号；目前只有 <code>0</code>（现货）</td><td><code>0</code></td></tr>
+    <tr><td>SecurityID (48)</td><td>String，市场 ID（4.1）：<code>0x</code> + 64 位小写 hex，链上的 pair id；请求中大小写不限</td><td><code>0x3f9c…</code>（66 个字符）</td></tr>
+    <tr><td>SecurityIDSource (22)</td><td>String（FIX 4.4 的枚举），本系统只用 <code>8</code>（Exchange Symbol）</td><td><code>8</code></td></tr>
+    <tr><td>Boolean</td><td><code>Y</code> 或 <code>N</code></td><td><code>Y</code></td></tr>
+    <tr><td>Currency</td><td>ISO 4217 风格的币种代码，String</td><td><code>USDT</code></td></tr>
+    <tr><td>Exchange</td><td>交易所代码，String</td><td>—</td></tr>
+    <tr><td>Length</td><td>int，紧随其后的 data 字段的字节数</td><td><code>88</code></td></tr>
+    <tr><td>LocalMktDate</td><td><code>YYYYMMDD</code></td><td><code>20261209</code></td></tr>
+    <tr><td>MultipleValueString</td><td>以空格分隔的多个值</td><td><code>0 1</code></td></tr>
+    <tr><td>NumInGroup</td><td>int，重复组的条数</td><td><code>2</code></td></tr>
+    <tr><td>Percentage</td><td>十进制小数，0.05 表示 5%</td><td><code>0.05</code></td></tr>
+    <tr><td>SeqNum</td><td>int，消息序号，从 1 起</td><td><code>11</code></td></tr>
+    <tr><td>UTCDateOnly</td><td><code>YYYYMMDD</code>（UTC）</td><td><code>20261209</code></td></tr>
+    <tr><td>UTCTimeOnly</td><td><code>HH:MM:SS.sss</code>（UTC）</td><td><code>08:00:00.123</code></td></tr>
+    <tr><td>char</td><td>单个可打印 ASCII 字符</td><td><code>1</code>、<code>A</code></td></tr>
+    <tr><td>data</td><td>原始字节，长度由其前面的 Length 字段给出</td><td>签名（base64）</td></tr>
+    <tr><td>float</td><td>十进制，无指数</td><td><code>1.5</code></td></tr>
+    <tr><td>int</td><td>整数，十进制，无符号前导零</td><td><code>2</code></td></tr>
+  </tbody>
+</table>
+
+<h2 id="sc"><span class="n">附录 C.</span>自定义 tag</h2>
+<p>自定义 tag 使用 <b>21000–21049</b>，发布在网关的数据字典中。FIX 4.4 的用户自定义范围 5000–9999 已全部由 FIX Trading Community 登记，不再使用；20000–39999 留给双方约定使用，其中避开 Binance 的 25000–25099 与 Bybit 的 30000–30099，以免做市商在同一引擎中连接多家交易所时冲突。版本 0.7 起，此前未分配编号的 CancelOnDisconnect、AggressorSide 与资产列表的 tag 也移入此段。</p>
+<table>
+  <thead><tr><th style="width:70px">Tag</th><th>名称</th><th>类型</th><th>消息</th><th>说明</th></tr></thead>
+  <tbody>
+    <tr><td class="tag">21000</td><td>CancelOnDisconnect</td><td>Boolean</td><td>Logon (A)</td><td><code>Y</code>：会话结束时撤销全部活跃订单（4.7）。默认 <code>N</code>。</td></tr>
+    <tr><td class="tag">21001</td><td>AggressorSide</td><td>Char</td><td>W、X 的 Trade 项</td><td>成交的主动方：<code>1</code> 买方、<code>2</code> 卖方。FIX 4.4 的行情组中没有主动方字段（后续 FIX 版本才加入）。</td></tr>
+    <tr><td class="tag">21002</td><td>TickSize</td><td>Price</td><td>AssetList (y)</td><td>最小价格变动。</td></tr>
+    <tr><td class="tag">21003</td><td>MinNotional</td><td>Amt</td><td>AssetList (y)</td><td>订单最小金额（quote）。</td></tr>
+    <tr><td class="tag">21004</td><td>MakerFeeBps</td><td>Int</td><td>AssetList (y)</td><td>maker 费率，基点。</td></tr>
+    <tr><td class="tag">21005</td><td>TakerFeeBps</td><td>Int</td><td>AssetList (y)</td><td>taker 费率，基点。</td></tr>
+    <tr><td class="tag">21006</td><td>MarketPaused</td><td>Boolean</td><td>AssetList (y)</td><td><code>Y</code>：市场被暂停，只能撤单。</td></tr>
+    <tr><td class="tag">21007</td><td>BaseToken</td><td>String</td><td>AssetList (y)</td><td>base 代币合约地址。</td></tr>
+    <tr><td class="tag">21008</td><td>QuoteToken</td><td>String</td><td>AssetList (y)</td><td>quote 代币合约地址。</td></tr>
+    <tr><td class="tag">21009</td><td>MarketType</td><td>Int</td><td>带 Symbol (55) 的消息：ExecutionReport (8)、OrderMassCancelReport (r)、AssetList (y) 的每项、W、X 的每项；请求 D、E 的每条腿、F、G、q、AF、V 的每个合约、x</td><td>市场类型（4.1）：desk API 的市场类型编号，<code>0</code> 现货（与市场名 <code>0:btc_usdt</code> 中的数字相同）。交易所发送时紧随 55；请求中可不发送，不发送即 <code>0</code>。</td></tr>
+    <tr><td class="tag">21010</td><td>TriggeredPrice</td><td>Price</td><td>ExecutionReport (8)</td><td>止损单触发时（<code>150 = D</code>）：触发它的成交价（4.11）。</td></tr>
+    <tr><td class="tag">21011</td><td>TriggeredTime</td><td>UTCTimestamp</td><td>ExecutionReport (8)</td><td>同上：触发时间。</td></tr>
+    <tr><td class="tag">21012</td><td>TriggeredOrderID</td><td>String</td><td>ExecutionReport (8)</td><td>同上：触发后订单的 OrderID。</td></tr>
+    <tr><td class="tag">21013</td><td>StopOrderID</td><td>String</td><td>ExecutionReport (8)</td><td>触发后订单的回报：其止损单的 OrderID。</td></tr>
+    <tr><td class="tag">21014</td><td>ParentOrderID</td><td>String</td><td>ExecutionReport (8)</td><td>TP/SL 子单：父订单的 OrderID（4.13）。</td></tr>
+    <tr><td class="tag">21015</td><td>SiblingOrderID</td><td>String</td><td>ExecutionReport (8)</td><td>OCO 的腿、成对的 TP/SL 子单：另一笔的 OrderID。</td></tr>
+    <tr><td class="tag">21016</td><td>GroupID</td><td>String</td><td>ExecutionReport (8)、ListStatus (N)</td><td>交易所的组 ID：OCO 为 TP 腿的 OrderID；成对的 TP/SL 子单为父订单的 OrderID。</td></tr>
+    <tr><td class="tag">21017</td><td>CloseReason</td><td>String</td><td>ExecutionReport (8)</td><td>订单结束（<code>150 = 4</code> / <code>C</code>）时的关闭原因：撮合给出的，如 <code>cancel_intent</code>、<code>ioc_reject</code>、<code>triggered_unfilled</code>；或交易所的 <code>oco</code>（OCO 的腿或成对的 TP/SL 子单因另一笔触发而被撤）。</td></tr>
+    <tr><td class="tag">21020</td><td>TpOrdType</td><td>Char</td><td>NewOrderSingle (D)、NewOrderList (E)</td><td>TP 模板的子单类型：<code>3</code> 止损市价、<code>4</code> 止损限价（4.13）。</td></tr>
+    <tr><td class="tag">21021</td><td>TpTriggerPx</td><td>Price</td><td>同上</td><td>TP 子单的触发价。</td></tr>
+    <tr><td class="tag">21022</td><td>TpTriggerDirection</td><td>Char</td><td>同上</td><td>TP 子单的触发方向 <code>U</code> / <code>D</code>；不发送时推断。</td></tr>
+    <tr><td class="tag">21023</td><td>TpPx</td><td>Price</td><td>同上</td><td>TP 子单的限价（仅 <code>21020 = 4</code>）。</td></tr>
+    <tr><td class="tag">21024</td><td>SlOrdType</td><td>Char</td><td>同上</td><td>SL 模板的子单类型：<code>3</code> / <code>4</code>。</td></tr>
+    <tr><td class="tag">21025</td><td>SlTriggerPx</td><td>Price</td><td>同上</td><td>SL 子单的触发价。</td></tr>
+    <tr><td class="tag">21026</td><td>SlTriggerDirection</td><td>Char</td><td>同上</td><td>SL 子单的触发方向 <code>U</code> / <code>D</code>；不发送时推断。</td></tr>
+    <tr><td class="tag">21027</td><td>SlPx</td><td>Price</td><td>同上</td><td>SL 子单的限价（仅 <code>21024 = 4</code>）。</td></tr>
+    <tr><td class="tag">21030</td><td>OrderTypeFilter</td><td>Int</td><td>OrderMassCancelRequest (q)、OrderMassStatusRequest (AF)</td><td><code>0</code> 全部（默认）、<code>1</code> 限价单（含市价单与已触发订单）、<code>2</code> 止损单（含 OCO 的腿与 TP/SL 子单）。</td></tr>
+    <tr><td class="tag">21031</td><td>TradeID</td><td>String</td><td>W、X 的 Trade 项</td><td>成交 ID，市场内唯一（<code>&lt;input_seq&gt;-&lt;seq_idx&gt;-&lt;fill_index&gt;</code>，按 match-engine 的处理顺序；客户端只应比较是否相等）。</td></tr>
+    <tr><td class="tag">21032</td><td>BookSeq</td><td>SeqNum</td><td>W；X 的 Bid / Offer 项</td><td>订单簿序号（match-engine 的 <code>clob_seq</code>，每个市场连续）：W 所反映的、X 的变化所属的。</td></tr>
+  </tbody>
+</table>
+<p class="meta">21018–21019、21028–21029、21033–21049 保留。另有三个标准 tag 来自 FIX 5.0 及以后版本（FIX 4.4 没有），同样写入网关的数据字典：<code>TriggerPriceDirection (1109)</code>、<code>ContingencyType (1385)</code>、<code>ListRejectReason (1386)</code>。市场 ID 用 FIX 4.4 的标准字段 <code>SecurityID (48)</code> 与 <code>SecurityIDSource (22) = 8</code>（Instrument 组件，4.1），不是自定义 tag；数据字典在 0.17 不变。</p>
+
+<h2 id="sd"><span class="n">附录 D.</span>实现状态</h2>
+<p>以下功能依赖 mm_pool_desk 的改动（详见 docs/0002 §8）。P0 已全部完成。FIX 网关已实现（mm_pool_desk PR #52，草案），并于 2026-12-07 在 testnet2 测试：Logon 的接受与各种拒绝（签名不对、SenderCompID 不是 key 的、SendingTime 过期、来源地址不允许、already logged on，58 均为 3.4 的原文）；限价 / IOC / FOK / post-only 下单与成交；止损、止损限价、触及市价的触发；OCO（含以 ListID 撤销整对）；TP/SL；断线撤单（TCP 异常断开、未发 Logout，2 笔限价单与 1 笔止损单在 2.4 秒内被撤）；重连后补发断线期间的回报；ResendRequest；网关重启。2026-12-08 在 testnet2 测试了会话类型与行情（mm_pool_desk ADR 0038）：同一 SenderCompID 的下单、行情、回报抄送会话与同一把 key 的 JSON-RPC 登录同时在线；回报抄送收到下单会话的新单与撤单回报；各类型拒绝不属于它的消息（<code>380 = 3</code>）；W 带 BookSeq，挂单与撤单产生 X 的 New / Delete，成交产生带 TradeID、AggressorSide、TickDirection 的 X；A.7 的各种拒绝；取消订阅后不再发送。测得（testnet2，单个网关）：下单往返约 11 毫秒；desk 记录执行到发出 ExecutionReport 约 13 毫秒；撮合产生变化到发出 X 约 15 毫秒。下表的状态记录 desk 一侧。</p>
+<table id="t-gaps"></table>
+
+<h2 id="se"><span class="n">附录 E.</span>修订记录</h2>
+<table>
+  <thead><tr><th>版本</th><th>日期</th><th>说明</th></tr></thead>
+  <tbody><tr><td>0.1</td><td>2026-11-30</td><td>初稿：消息总表、会话层、订单处理、应用消息字段定义。</td></tr>
+    <tr><td>0.2</td><td>2026-12-01</td><td>行情 v1.1：MarketDataRequest / SnapshotFullRefresh / IncrementalRefresh / RequestReject（4.9、5.13–5.16、A.7）；自定义 tag AggressorSide；G15。</td></tr>
+    <tr><td>0.3</td><td>2026-12-01</td><td>列表下单 v1.1：NewOrderList / ListCancelRequest / ListStatusRequest / ListStatus（4.10、5.17–5.20）；G16。</td></tr>
+    <tr><td>0.4</td><td>2026-12-01</td><td>ResendRequest、SequenceReset 在 v1 标为受限：不重发，整段 GapFill，客户端用 AF 核对（3.1）；SecurityListRequest / SecurityList 的说明改用“资产（asset）”。</td></tr>
+    <tr><td>0.5</td><td>2026-12-01</td><td>x / y 改名为 AssetListRequest / AssetList（FIX 标准名 SecurityListRequest / SecurityList；MsgType、字段名与 tag 不变）。</td></tr>
+    <tr><td>0.6</td><td>2026-12-06</td><td>支持 FOK：<code>TimeInForce (59) = 4</code>（4.2、5.1、5.17）；附录 D 增加实现状态：G1、G15 已完成，G5 的 FOK 部分已完成。</td></tr>
+    <tr><td>0.7</td><td>2026-12-06</td><td>止损单（<code>OrdType</code> 3 / 4 / J，<code>StopPx (99)</code>，<code>TriggerPriceDirection (1109)</code>，4.11）、OCO（NewOrderList + <code>ContingencyType (1385) = 1</code>，ListStatus，4.12）、TP/SL（NewOrderSingle 上的自定义 tag，4.13）；5.1、5.3、5.5、5.6、5.8、5.17、5.18、5.20 增加相应字段；附录 A 增加新的拒绝情形与 A.8；附录 C 的自定义 tag 改用 21000–21049 并分配编号（CancelOnDisconnect、AggressorSide 与资产列表的 tag 移入）；附录 D：G5 的止损单、OCO、TP/SL 部分在 desk 已完成，新增 G17。</td></tr>
+    <tr><td>0.8</td><td>2026-12-06</td><td>止损单触发只回报一条 <code>150 = D</code>，在触发后订单的回报之前（4.11）；OCO 的 ListID 与两腿 ClOrdID 互不相同、共用一个命名空间，重发规则（4.12、5.17）；OCO 另一腿（含成对的 TP/SL 子单）被撤时 <code>CloseReason (21017) = oco</code>（4.12、4.13、5.8、附录 C）；行情频道名 <code>market:&lt;market_type&gt;:&lt;symbol&gt;</code>（4.9）。附录 D：G15 已解决（match-engine #217 修改了 pipeline 的频道名，desk 无需改动；0.6 所记的 desk 侧改名已撤回）；G17 部分完成，TP/SL 子单的客户端 ID 仍未完成。</td></tr>
+    <tr><td>0.9</td><td>2026-12-07</td><td>Logon 认证定稿（3.1、3.4）：签名内容与 Binance 现货 FIX 相同（<code>A</code>、SenderCompID、TargetCompID、MsgSeqNum、SendingTime，以 SOH 分隔），签名改为 base64（<code>RawDataLength (95)</code> = 88）；时间窗口为交易所时钟前 5 秒到后 1 秒，6 秒内拒绝重复签名；使用做市商 API 的同一把 key。附录 D：G8 方案已定（mm_pool_desk ADR 0031），尚未实现。</td></tr>
+    <tr><td>0.10</td><td>2026-12-08</td><td>按已实现的网关（mm_pool_desk PR #52）修订：TLS 1.2 / 1.3 由网关终止；SenderCompID 由运营按 API key 登记，可限定来源地址，修改在网关重新加载后生效（所有会话登出）；每个 SenderCompID 同时一个连接（3.1）。Logon 被拒绝时回复 Logout，<code>58</code> 为原因原文，及其 MsgSeqNum 编号规则（3.4）。ExecID 为 <code>exec_seq</code>，没有执行记录的回报为 <code>S&lt;毫秒&gt;-&lt;n&gt;</code>（4.3、5.8）；断线期间的回报在重新登录后补发，首次登录从最新的执行记录开始（3.1）。SendingTime ±120 秒，TransactTime ±5 秒由网关检查（4.8）；断线撤单倒计时 15 秒、每 5 秒续期（4.7）。止损市价单回报为 <code>3</code> 还是 <code>J</code> 按触发方向确定（4.11）。v1：普通列表回复 ListStatus <code>431 = 7</code>，K、M、V 回复 <code>380 = 3</code>，以 ListID 撤销 OCO 用 OrderCancelRequest（2、4.9、4.10、4.12）。TP/SL 子单可用其 OrderID 在 41 / 11 中指代；数量不足的子单不下单也不回报（4.13）。AF 无活跃订单时的占位回报定稿（5.6）。新增 1.4 示例（<code>examples/python</code>）。附录 D：G2、G3、G8、G9 已完成，网关已实现并在 testnet2 测试。</td></tr>
+    <tr><td>0.11</td><td>2026-12-08</td><td>按网关实现（mm_pool_desk PR #52）补充：Account (1) 若发送，须为本会话账户的 account id（Cura 原生地址，0x hex，大小写不限），不符时拒绝，原因码 <code>unknown_account</code>（5.1、5.2、5.3、5.4、5.6、5.17）；附录 A：A.1 增加 <code>15</code> Unknown account(s)，A.2 <code>99</code>、A.3 <code>6</code>、A.8 增加 <code>unknown_account</code>。v1 普通列表的 ListStatus 仅在列表带了 <code>ContingencyType (1385)</code> 时原样回显（4.10）。<code>58 = desk connection lost</code> 的 Logout 后，客户端回复 Logout 或 2 秒后断开（3.4）。</td></tr>
+    <tr><td>0.12</td><td>2026-12-08</td><td>会话类型（3.1）：<code>TargetCompID</code> 为 <code>CURATED</code>（下单）、<code>CURATED-MD</code>（行情）、<code>CURATED-DC</code>（回报抄送，只读）；同一 SenderCompID 的三种会话可同时在线，每种一个连接；下单会话需要交易权限，<code>CancelOnDisconnect</code> 只用于下单会话（3.4 新增两条拒绝原因）。同一把 key 可同时有多个会话（默认 5 个，含 JSON-RPC），超过时关闭最早的；JSON-RPC 登录不再关闭 FIX 会话。行情（4.9、5.13–5.16）改为读取 match-engine 的 <code>me.orderbook</code> / <code>me.decision</code>：每条订单簿记录一条 X（不再按 50 毫秒窗口合并），成交逐笔（不再抽样）；新增自定义 tag <code>TradeID (21031)</code>、<code>BookSeq (21032)</code>；<code>MarketDepth</code> 上限 500；每个会话最多 20 个活跃订阅（A.7 新增 <code>281 = 2</code>）；当日统计不再提供（<code>281 = 8</code>）。V 不再标为 v1.1。超过上限时关闭的是没有撤单倒计时的会话中最早的一个，行情会话不计入上限，无交易权限的下单 Logon 在计入前被拒绝（3.4）；行情缺口时暂停 X，重新加载超过 1 秒才发送空 W；每个行情会话的发送队列与慢客户端规则；含 Bid / Offer 的订阅在订单簿不可用时回复 <code>380 = 4</code>（4.9）。新增 Python 行情示例（<code>examples/python/examples/market_data.py</code>）。附录 D：testnet2 测试结果与延迟。</td></tr>
+    <tr><td>0.13</td><td>2026-12-09</td><td>3.4：做市商自行管理 API key（mm_pool_desk PR #59）；新 key 须由运营登记 SenderCompID；吊销 key 立即登出其 FIX 会话，之后 Logon 被拒绝；子账户的 key 与主账户的用法相同。FIX 消息、字段与数据字典不变。</td></tr>
+    <tr><td>0.14</td><td>2026-12-09</td><td>每个字段标注数据类型：各消息字段表新增“类型”列，“其他 FIX 4.4 字段”标注类型，附录 B 补全所用的全部类型（int、char、Boolean、NumInGroup、Length、SeqNum、data 等）。类型取自网关的数据字典 <code>FIX44-desk.xml</code>。</td></tr>
+    <tr><td>0.15</td><td>2026-12-09</td><td>会话类型按连接地址区分（mm_pool_desk ADR 0042）：<code>TargetCompID</code> 在下单（OE）、行情（MD）、回报抄送（DC）上都是 <code>CURATED</code>，交易所发出的 <code>SenderCompID</code> 也都是 <code>CURATED</code>；会话类型由客户端连接的地址、即 TLS 服务器名（SNI）确定，testnet 为 <code>fix-oe</code> / <code>fix-md</code> / <code>fix-dc.testnet.curated.finance</code>，端口均为 39410（原 <code>fix.testnet.curated.finance</code> 或不带服务器名为 OE）；客户端须发送服务器名。<code>TargetCompID</code> 为 <code>CURATED-MD</code>、<code>CURATED-DC</code> 等其他值的 Logon 被拒绝（3.4 新的 Text）；发错会话类型的消息的 Text 改为 <code>V is not taken on OE sessions; use MD</code> 等。Logon 签名内容不变（56 = 发送的 <code>CURATED</code>）；每种会话仍有各自的序列号。testnet 的证书更换为包含 <code>fix</code>、<code>fix-oe</code>、<code>fix-md</code>、<code>fix-dc.testnet.curated.finance</code> 的新自签名证书（有效期至 2030-03-12，SHA-256 指纹见 3.1），客户端须固定新证书。市场类型（ADR 0043）：<code>SecurityType (167)</code> 表示市场类型，交易所发出的每条带 <code>Symbol</code> 的消息都带 <code>167 = SPOT</code>；请求中可不发送（即 <code>SPOT</code>），其他值按未知合约拒绝（4.1，附录 A）；<code>Symbol</code> 不变。数据字典 <code>FIX44-desk.xml</code> 的 167 增加取值 <code>SPOT</code>（旧字典会拒绝交易所的消息，须更新）；各消息字段表增加 167。</td></tr>
+    <tr><td>0.16</td><td>2026-12-09</td><td>撤销 0.15 的按类型地址与 <code>SecurityType (167)</code>。一个地址：三种会话都连接 <code>fix.testnet.curated.finance:39410</code>（TLS）；<code>fix-oe</code> / <code>fix-md</code> / <code>fix-dc.testnet.curated.finance</code> 已撤销（DNS 记录将删除），TLS 服务器名不再区分会话类型（3.1）。会话类型由 Logon 消息头的 <code>TargetSubID (57)</code> 指明：<code>OE</code>、<code>MD</code>、<code>DC</code>（大写），Logon 必须带，缺失或其他值时拒绝（<code>TargetSubID (57) must be OE, MD or DC</code>）；之后的消息可带 57，不检查；交易所不发送 <code>SenderSubID (50)</code>。<code>TargetCompID</code> 仍在所有类型上为 <code>CURATED</code>，其他值的 Logon 拒绝的 Text 改为 <code>TargetCompID must be CURATED</code>（3.4）。57 不在 Logon 签名内容中（签名内容不变）；每种会话仍有各自的序列号，一把 key 可通过同一地址同时登录 OE、MD、DC。证书不变。市场类型：新增自定义 tag <code>MarketType (21009)</code>（int，附录 C），取值为 desk API 的市场类型编号（<code>0</code> 现货，与市场名 <code>0:btc_usdt</code> 中的数字相同）；交易所发出的每条带 <code>Symbol</code> 的消息都在 55 之后紧接着带 21009；请求中可不发送（即 <code>0</code>），该 Symbol 下没有这个市场类型时按未知合约拒绝，<code>Text</code> 为 <code>no market btc_usdt with MarketType 1</code>（4.1，附录 A）。167 保留不用：交易所不发送，请求中的 167 被忽略；数据字典 <code>FIX44-desk.xml</code> 的 167 去掉取值 <code>SPOT</code>（恢复为标准 FIX 4.4），增加 21009。各消息字段表以 21009 替换 167；附录 B、C 相应修改。</td></tr>
+    <tr><td>0.17</td><td>2026-12-09</td><td>市场 ID（mm_pool_desk ADR 0046）：每个市场有市场 ID，即链上的 pair id，写作 <code>0x</code> + 64 位小写 hex，对应一个订单簿（base 资产、quote 资产、市场类型）；<code>Symbol</code> 是便于阅读的名称，在交易所的市场列表中、同一市场类型内唯一（4.1）。交易所发出的每条带 <code>Symbol</code> 的消息（ExecutionReport，含被拒绝的下单的；W；X 的每项；AssetList 的每项；OrderMassCancelReport）在 <code>MarketType (21009)</code> 之后带 <code>SecurityID (48)</code> = 市场 ID 与 <code>SecurityIDSource (22) = 8</code>（Exchange Symbol）。请求（D、E 的每条腿、F、G、q、AF、x、V 的每个合约）可带 48：发送时由它确定市场，Symbol 可不发送（V 的每个合约仍须带 Symbol）；22 若发送须为 <code>8</code>；同时发送的 55 / 21009 须与该市场一致。拒绝按各消息对未知合约的方式，<code>Text</code> 为 <code>SecurityIDSource (22) must be 8</code>、<code>no market with SecurityID 0x…</code>、<code>SecurityID 0x… is not btc_usdt with MarketType 0</code>（4.1，附录 A）。建议客户端按市场 ID 保存状态，Symbol 只用于显示。客户端不需要修改；但解析重复组（X、AssetList）的每项时须接受新增的 48 与 22。数据字典不变（Instrument 组件本来就有 48、22）。各消息字段表增加 48、22；附录 A、B、C 相应修改。</td></tr>
+    <tr><td>0.18</td><td>2026-12-15</td><td>手续费改为买卖双方都以 quote 代币支付（mm_pool_desk PR #65），此前买方以 base 支付（4.1）。买单成交的 <code>Commission (12)</code> 以 quote 计，<code>CommCurrency (479)</code> 为 quote 代币；买方收到全部成交数量的 base。卖单成交的手续费不变。买单（含止损买单、OCO 买单）冻结的 quote 增加手续费（4.1、4.11、4.12）。TP/SL：买入父订单的子单不再因手续费减少数量（4.13）。<b>客户端需要检查</b>：假定买单手续费为 base 的对账与持仓计算须修改；下买单前须为手续费留出 quote 余额。消息、字段与数据字典不变。</td></tr></tbody>
+</table>
+</main>
+</div>
+
+<script>
+"use strict";
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+// Inline markup for descriptions: `x` → code, [G1] → gap badge, **x** → bold.
+const md = (s) => esc(s).replace(/`([^`]+)`/g, "<code>$1</code>").replace(/\[(G\d+)\]/g, '<span class="st s-g">$1</span>').replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>");
+const ST = { Y: '<span class="st s-y">支持</span>', P: '<span class="st s-g">受限</span>', N: '<span class="st s-n">不支持</span>', R: '<span class="st s-r">拒绝</span>', I: '<span class="st s-n">忽略</span>' };
+
+/* ======================================================================== message catalogue (all 91 FIX 4.4 messages) */
+// [MsgType, Name, category, supported, direction, comment]
+const CAT = [
+  ["会话", [
+    ["0", "Heartbeat", "Y", "双向", ""], ["1", "TestRequest", "Y", "双向", ""],
+    ["2", "ResendRequest", "P", "双向", "v1 不重发：收到后整段 GapFill，客户端用 AF 核对订单；断线期间的执行回报在重新登录后补发（3.1）"],
+    ["3", "Reject", "Y", "双向", "会话级拒绝"],
+    ["4", "SequenceReset", "P", "双向", "v1 仅 GapFill 模式，用于回应 ResendRequest；不支持 Reset 模式（123=N）"], ["5", "Logout", "Y", "双向", ""],
+    ["A", "Logon", "Y", "双向", "见 3.4"], ["n", "XMLnonFIX", "N", "", ""],
+  ]],
+  ["交易：单笔订单", [
+    ["D", "NewOrderSingle", "Y", "入", "5.1"], ["F", "OrderCancelRequest", "Y", "入", "5.2"], ["G", "OrderCancelReplaceRequest", "Y", "入", "5.3"],
+    ["H", "OrderStatusRequest", "Y", "入", "5.4"], ["q", "OrderMassCancelRequest", "Y", "入", "5.5"], ["AF", "OrderMassStatusRequest", "Y", "入", "5.6"],
+    ["8", "ExecutionReport", "Y", "出", "5.8"], ["9", "OrderCancelReject", "Y", "出", "5.9"], ["r", "OrderMassCancelReport", "Y", "出", "5.10"],
+    ["Q", "DontKnowTrade", "N", "", "成交有疑问请用 OrderStatusRequest 核对"],
+  ]],
+  ["交易：交叉、多腿、列表", [
+    ["s", "NewOrderCross", "N", "", "无交叉单"], ["t", "CrossOrderCancelReplaceRequest", "N", "", ""], ["u", "CrossOrderCancelRequest", "N", "", ""],
+    ["AB", "NewOrderMultileg", "N", "", "无多腿单"], ["AC", "MultilegOrderCancelReplace", "N", "", ""],
+    ["E", "NewOrderList", "Y", "入", "5.17", "v1 只接受 OCO"], ["K", "ListCancelRequest", "Y", "入", "5.18", "v1.1"], ["M", "ListStatusRequest", "Y", "入", "5.19", "v1.1"],
+    ["N", "ListStatus", "Y", "出", "5.20"], ["L", "ListExecute", "N", "", "仅用于竞价列表（BidType 1 / 2）"],
+    ["k", "BidRequest", "N", "", "无程序交易竞价"], ["l", "BidResponse", "N", "", ""], ["m", "ListStrikePrice", "N", "", ""],
+  ]],
+  ["交易前：资产（asset）与交易时段", [
+    ["x", "AssetListRequest", "Y", "入", "5.7", "资产列表请求；FIX 标准名 SecurityListRequest"], ["y", "AssetList", "Y", "出", "5.11", "资产列表；FIX 标准名 SecurityList"],
+    ["c", "SecurityDefinitionRequest", "N", "", "改用 AssetListRequest"], ["d", "SecurityDefinition", "N", "", ""],
+    ["v", "SecurityTypeRequest", "N", "", "仅现货"], ["w", "SecurityTypes", "N", "", ""],
+    ["z", "DerivativeAssetListRequest", "N", "", ""], ["AA", "DerivativeSecurityList", "N", "", ""],
+    ["e", "SecurityStatusRequest", "N", "", "暂停状态见 AssetList 的 MarketPaused"], ["f", "SecurityStatus", "N", "", ""],
+    ["g", "TradingSessionStatusRequest", "N", "", "24×7 连续交易"], ["h", "TradingSessionStatus", "N", "", ""],
+  ]],
+  ["交易前：行情", [
+    ["V", "MarketDataRequest", "Y", "入", "5.13"], ["W", "MarketDataSnapshotFullRefresh", "Y", "出", "5.14"],
+    ["X", "MarketDataIncrementalRefresh", "Y", "出", "5.15"], ["Y", "MarketDataRequestReject", "Y", "出", "5.16"],
+  ]],
+  ["交易前：报价、指示、通知", [
+    ["R", "QuoteRequest", "N", "", "做市报价使用限价单 D / G"], ["S", "Quote", "N", "", ""], ["Z", "QuoteCancel", "N", "", ""],
+    ["a", "QuoteStatusRequest", "N", "", ""], ["AI", "QuoteStatusReport", "N", "", ""], ["i", "MassQuote", "N", "", ""],
+    ["b", "MassQuoteAcknowledgement", "N", "", ""], ["AG", "QuoteRequestReject", "N", "", ""], ["AH", "RFQRequest", "N", "", ""],
+    ["AJ", "QuoteResponse", "N", "", ""], ["6", "IOI", "N", "", ""], ["7", "Advertisement", "N", "", ""], ["B", "News", "N", "", ""], ["C", "Email", "N", "", ""],
+  ]],
+  ["交易后", [
+    ["AD", "TradeCaptureReportRequest", "N", "", "v2 候选；成交明细暂用 JSON-RPC"], ["AE", "TradeCaptureReport", "N", "", ""],
+    ["AQ", "TradeCaptureReportRequestAck", "N", "", ""], ["AR", "TradeCaptureReportAck", "N", "", ""],
+    ["J", "AllocationInstruction", "N", "", "无分配"], ["P", "AllocationInstructionAck", "N", "", ""], ["AS", "AllocationReport", "N", "", ""], ["AT", "AllocationReportAck", "N", "", ""],
+    ["AK", "Confirmation", "N", "", ""], ["AU", "ConfirmationAck", "N", "", ""], ["BH", "ConfirmationRequest", "N", "", ""],
+    ["T", "SettlementInstructions", "N", "", "链上结算"], ["AV", "SettlementInstructionRequest", "N", "", ""],
+    ["o", "RegistrationInstructions", "N", "", ""], ["p", "RegistrationInstructionsResponse", "N", "", ""],
+    ["AN", "RequestForPositions", "N", "", "余额用 JSON-RPC mm_balances"], ["AO", "RequestForPositionsAck", "N", "", ""], ["AP", "PositionReport", "N", "", ""],
+    ["AL", "PositionMaintenanceRequest", "N", "", ""], ["AM", "PositionMaintenanceReport", "N", "", ""], ["AW", "AssignmentReport", "N", "", ""],
+    ["BB", "CollateralInquiry", "N", "", "充值、提现用 JSON-RPC"], ["BG", "CollateralInquiryAck", "N", "", ""], ["BA", "CollateralReport", "N", "", ""],
+    ["AX", "CollateralRequest", "N", "", ""], ["AY", "CollateralAssignment", "N", "", ""], ["AZ", "CollateralResponse", "N", "", ""],
+  ]],
+  ["基础设施", [
+    ["j", "BusinessMessageReject", "Y", "出", "5.12"],
+    ["BC", "NetworkCounterpartySystemStatusRequest", "N", "", ""], ["BD", "NetworkCounterpartySystemStatusResponse", "N", "", ""],
+    ["BE", "UserRequest", "N", "", "认证在 Logon 完成"], ["BF", "UserResponse", "N", "", ""],
+  ]],
+];
+let mFilter = "all";
+function renderCatalogue() {
+  const total = CAT.reduce((n, [, l]) => n + l.length, 0);
+  const count = (s) => CAT.reduce((n, [, l]) => n + l.filter((m) => m[2] === s).length, 0);
+  $("mfilter").innerHTML = [["all", `全部 ${total}`], ["Y", `支持 ${count("Y")}`], ["P", `受限 ${count("P")}`], ["N", `不支持 ${count("N")}`]]
+    .map(([k, t]) => `<button data-f="${k}" class="${k === mFilter ? "on" : ""}">${t}</button>`).join("");
+  document.querySelectorAll("#mfilter button").forEach((b) => b.onclick = () => { mFilter = b.dataset.f; renderCatalogue(); });
+  $("msgtables").innerHTML = CAT.map(([cat, list], i) => {
+    const rows = list.filter((m) => mFilter === "all" || m[2] === mFilter);
+    if (!rows.length) return "";
+    return `<div class="caption">表 ${i + 1}：${esc(cat)}</div>
+      <table><thead><tr><th style="width:80px">MsgType</th><th>名称</th><th style="width:80px">支持</th><th style="width:70px">方向</th><th>说明</th></tr></thead><tbody>
+      ${rows.map((m) => `<tr class="${m[2] === "N" ? "no" : ""}"><td class="mt">${esc(m[0])}</td><td>${esc(m[1])}${m[5] ? ` <span class="meta">（${esc(m[5])}）</span>` : ""}</td><td>${ST[m[2]]}</td><td>${esc(m[3])}</td>
+        <td>${/^\d+\.\d+$/.test(m[4]) ? `<a href="#m-${esc(m[0])}">${esc(m[4])}</a>` : esc(m[4])}</td></tr>`).join("")}
+      </tbody></table>`;
+  }).join("");
+}
+renderCatalogue();
+
+/* ======================================================================== field tables */
+const FIELD_TYPES = {"1": "String", "2": "String", "3": "String", "4": "char", "5": "String", "6": "Price", "7": "SeqNum", "8": "String", "9": "Length", "10": "String", "11": "String", "12": "Amt", "13": "char", "14": "Qty", "15": "Currency", "16": "SeqNum", "17": "String", "18": "MultipleValueString", "19": "String", "21": "char", "22": "String", "23": "String", "31": "Price", "32": "Qty", "34": "SeqNum", "35": "String", "36": "SeqNum", "37": "String", "38": "Qty", "39": "char", "40": "char", "41": "String", "43": "Boolean", "44": "Price", "45": "SeqNum", "48": "String", "49": "String", "50": "String", "52": "UTCTimestamp", "54": "char", "55": "String", "56": "String", "57": "String", "58": "String", "59": "char", "60": "UTCTimestamp", "63": "char", "64": "LocalMktDate", "66": "String", "67": "int", "68": "int", "69": "String", "70": "String", "73": "NumInGroup", "75": "LocalMktDate", "77": "char", "81": "char", "82": "int", "83": "int", "84": "Qty", "95": "Length", "96": "data", "97": "Boolean", "98": "int", "99": "Price", "100": "Exchange", "102": "int", "103": "int", "107": "String", "108": "int", "110": "Qty", "111": "Qty", "112": "String", "114": "Boolean", "117": "String", "120": "Currency", "121": "Boolean", "122": "UTCTimestamp", "123": "Boolean", "126": "UTCTimestamp", "140": "Price", "141": "Boolean", "146": "NumInGroup", "150": "char", "151": "Qty", "152": "Qty", "167": "String", "168": "UTCTimestamp", "192": "Qty", "193": "LocalMktDate", "198": "String", "203": "int", "210": "Qty", "229": "LocalMktDate", "262": "String", "263": "char", "264": "int", "265": "int", "266": "Boolean", "267": "NumInGroup", "268": "NumInGroup", "269": "char", "270": "Price", "271": "Qty", "272": "UTCDateOnly", "273": "UTCTimeOnly", "274": "char", "279": "char", "281": "char", "286": "MultipleValueString", "290": "int", "320": "String", "322": "String", "336": "String", "352": "Length", "353": "data", "354": "Length", "355": "data", "369": "SeqNum", "371": "int", "372": "String", "373": "int", "376": "String", "377": "Boolean", "378": "int", "379": "String", "380": "int", "390": "String", "391": "String", "393": "int", "394": "int", "414": "int", "415": "int", "427": "int", "429": "int", "431": "int", "432": "LocalMktDate", "433": "char", "434": "char", "444": "String", "468": "char", "469": "float", "479": "Currency", "480": "char", "481": "char", "494": "String", "513": "String", "516": "Percentage", "526": "String", "528": "char", "529": "MultipleValueString", "530": "char", "531": "char", "532": "char", "533": "int", "534": "NumInGroup", "535": "String", "546": "MultipleValueString", "547": "Boolean", "553": "String", "559": "int", "560": "int", "561": "Qty", "562": "Qty", "581": "int", "582": "int", "583": "String", "584": "String", "585": "int", "586": "UTCTimestamp", "589": "char", "590": "char", "591": "char", "625": "String", "635": "String", "636": "Boolean", "640": "Price", "660": "int", "765": "Percentage", "766": "Amt", "767": "Currency", "775": "int", "790": "String", "812": "int", "815": "int", "847": "int", "848": "String", "849": "Percentage", "851": "int", "893": "Boolean", "911": "int", "912": "Boolean", "1109": "char", "1385": "int", "1386": "int", "21000": "Boolean", "21001": "char", "21002": "Price", "21003": "Amt", "21004": "int", "21005": "int", "21006": "Boolean", "21007": "String", "21008": "String", "21009": "int", "21010": "Price", "21011": "UTCTimestamp", "21012": "String", "21013": "String", "21014": "String", "21015": "String", "21016": "String", "21017": "String", "21020": "char", "21021": "Price", "21022": "char", "21023": "Price", "21024": "char", "21025": "Price", "21026": "char", "21027": "Price", "21030": "int", "21031": "String", "21032": "SeqNum"};
+const typeOf = (tag) => FIELD_TYPES[tag] || "";
+// row: [tag, name, req, desc] ; tag "" with name starting "—" = component/group marker row; the type comes from FIELD_TYPES (the gateway's dictionary)
+const fieldTable = (rows) => `<thead><tr><th style="width:70px">Tag</th><th style="width:210px">字段</th><th style="width:110px">类型</th><th style="width:56px">必填</th><th>说明</th></tr></thead><tbody>` +
+  rows.map((r) => r[0] === "" ? `<tr class="grp"><td></td><td colspan="4">${md(r[1])}</td></tr>`
+    : `<tr><td class="tag">${esc(r[0])}</td><td>${esc(r[1])}</td><td>${esc(typeOf(r[0]))}</td><td>${esc(r[2])}</td><td>${md(r[3])}</td></tr>`).join("") + `</tbody>`;
+const chipText = (x) => { const m = /(\d+)$/.exec(x); return m && FIELD_TYPES[m[1]] ? `${x} (${FIELD_TYPES[m[1]]})` : x; };
+const otherFields = (o) => !o ? "" : `<h4>其他 FIX 4.4 字段</h4><table><thead><tr><th style="width:80px">处理</th><th>字段</th></tr></thead><tbody>
+  ${o.R ? `<tr><td>${ST.R}</td><td><div class="chips">${o.R.map((x) => `<span class="chip">${esc(chipText(x))}</span>`).join("")}</div><div class="meta">${md(o.Rnote || "")}</div></td></tr>` : ""}
+  ${o.I ? `<tr><td>${ST.I}</td><td><div class="chips">${o.I.map((x) => `<span class="chip">${esc(chipText(x))}</span>`).join("")}</div></td></tr>` : ""}
+  </tbody></table>`;
+
+$("t-header").innerHTML = fieldTable([
+  ["8", "BeginString", "Y", "`FIX.4.4`；首个字段"], ["9", "BodyLength", "Y", "第二个字段"], ["35", "MsgType", "Y", "第三个字段；见第 2 章"],
+  ["49", "SenderCompID", "Y", "客户端发送时为注册的 CompID [G9]；交易所发送时为 `CURATED`（所有会话类型）"],
+  ["56", "TargetCompID", "Y", "客户端发送时为 `CURATED`（所有会话类型），其他值的 Logon 被拒绝（`TargetCompID must be CURATED`，3.4）；交易所发送时为客户端的 CompID"],
+  ["57", "TargetSubID", "C", "Logon 必填：会话类型，大写 `OE`（下单）、`MD`（行情）、`DC`（回报抄送）（3.1）；缺失或其他值时 Logon 被拒绝（`TargetSubID (57) must be OE, MD or DC`，3.4）。之后的消息可带，不检查；交易所发送的消息不带"],
+  ["34", "MsgSeqNum", "Y", ""], ["43", "PossDupFlag", "C", "重发时 `Y`"], ["97", "PossResend", "C", "可能重复的应用消息时 `Y`；按 ClOrdID 去重"],
+  ["52", "SendingTime", "Y", "UTCTimestamp；须在网关时钟 ±120 秒内，否则会话 Reject（`373 = 10`）并登出（4.8）；Logon 另有更严的窗口（3.4）"], ["122", "OrigSendingTime", "C", "PossDupFlag = Y 时必填"],
+  ["50", "SenderSubID", "N", "忽略；交易所不发送"], ["369", "LastMsgSeqNumProcessed", "N", "忽略"],
+  ["", "**不支持**：OnBehalfOfCompID 115、DeliverToCompID 128 及相应 SubID / LocationID（无路由）→ 会话 Reject，`373 = 9`；SecureData 90/91、XmlData 212/213、MessageEncoding 347、NoHops 627 → 忽略"],
+]);
+$("t-trailer").innerHTML = fieldTable([
+  ["10", "CheckSum", "Y", "三位数字"], ["", "**不支持**：SignatureLength 93、Signature 89 → 忽略（认证在 Logon）"],
+]);
+$("t-A").innerHTML = fieldTable([
+  ["", "Standard Header（35 = A；`56 = CURATED`，`57` = 会话类型 `OE` / `MD` / `DC`，3.1、3.2）"],
+  ["98", "EncryptMethod", "Y", "`0`（None）；传输加密由 TLS 提供"],
+  ["108", "HeartBtInt", "Y", "5–60 秒"],
+  ["141", "ResetSeqNumFlag", "N", "`Y`：双方序列号重置为 1"],
+  ["553", "Username", "Y", "API key（Ed25519 公钥 hex） [G8]"],
+  ["95", "RawDataLength", "Y", "`88`"],
+  ["96", "RawData", "Y", "Ed25519 签名，base64（88 字符），内容见下 [G8]"],
+  ["21000", "CancelOnDisconnect", "N", "自定义 tag（附录 C）：`Y` / `N`（4.7）"],
+  ["", "**忽略**：Password 554、NextExpectedMsgSeqNum 789、MaxMessageSize 383、NoMsgTypes 384、TestMessageIndicator 464"],
+  ["", "Standard Trailer"],
+]);
+const SESSION = [
+  ["5", "Logout", [["58", "Text", "N", "原因"]], "任一方可发起；对方回 Logout 后断开。拒绝 Logon 时交易所发送的 Logout 见 3.4。"],
+  ["0", "Heartbeat", [["112", "TestReqID", "C", "回应 TestRequest 时必填，回显其 TestReqID"]], ""],
+  ["1", "TestRequest", [["112", "TestReqID", "Y", ""]], ""],
+  ["2", "ResendRequest", [["7", "BeginSeqNo", "Y", ""], ["16", "EndSeqNo", "Y", "`0` 表示到最新"]], "**v1 受限**：交易所不重发，以 SequenceReset-GapFill 跳过整个区间；客户端用 OrderMassStatusRequest 核对订单（3.1）。断线期间产生的执行回报在重新登录后补发（3.1） [G2]。"],
+  ["3", "Reject", [["45", "RefSeqNum", "Y", ""], ["371", "RefTagID", "N", ""], ["372", "RefMsgType", "N", ""], ["373", "SessionRejectReason", "N", "附录 A.6"], ["58", "Text", "N", ""]], "用于格式错误的消息；业务拒绝用 ExecutionReport、OrderCancelReject 或 BusinessMessageReject。"],
+  ["4", "SequenceReset", [["123", "GapFillFlag", "Y", "`Y`：GapFill 模式（v1 只支持此模式）"], ["36", "NewSeqNo", "Y", "下一条消息的序列号"]], "**v1 受限**：只用于回应 ResendRequest（GapFill）。不支持 Reset 模式（`123 = N` 或缺省）：收到时会话 Reject；序列号需重置时请在 Logon 中使用 `ResetSeqNumFlag (141) = Y`。"],
+];
+$("t-session").innerHTML = SESSION.map(([t, n, rows, note]) =>
+  `<h4 id="m-${t}">${esc(n)} <code>35=${t}</code></h4><table>${fieldTable(rows)}</table>${note ? `<p>${md(note)}</p>` : ""}`).join("");
+
+/* ======================================================================== application messages */
+// SecurityID (48) and SecurityIDSource (22) on a request (4.1); `how`: that message's refusal of an unknown market.
+const SECID = (how, pre = "") => [
+  ["48", pre + "SecurityID", "N", `市场 ID（4.1）：\`0x\` + 64 位 hex，大小写不限；发送时由它确定市场，同时发送的 Symbol、MarketType 须与该市场一致。按未知合约拒绝（${how}）：没有该市场时 \`Text = no market with SecurityID 0x…\`；与 Symbol / MarketType 不符时 \`Text = SecurityID 0x… is not btc_usdt with MarketType 0\``],
+  ["22", pre + "SecurityIDSource", "N", `随 48 发送时须为 \`8\`（Exchange Symbol），否则按未知合约拒绝（${how}，\`Text = SecurityIDSource (22) must be 8\`）；不带 48 时忽略`]];
+const D_REJECT = ["MinQty 110", "MaxFloor 111", "MaxShow 210", "EffectiveTime 168", "ExpireDate 432", "ExpireTime 126",
+  "CashOrderQty 152", "OrderPercent 516", "QtyType 854（≠0）", "PriceType 423（≠2）", "CashMargin 544（≠1）", "OrderQty2 192", "Price2 640", "SettlDate2 193",
+  "PegInstructions（含跟踪止损）", "DiscretionInstructions", "TargetStrategy 847", "TargetStrategyParameters 848", "ParticipationRate 849"];
+const D_IGNORE = ["SecondaryClOrdID 526", "ClOrdLinkID 583", "Parties", "TradeOriginationDate 229", "TradeDate 75", "AcctIDSource 660", "AccountType 581",
+  "DayBookingInst 589", "BookingUnit 590", "PreallocMethod 591", "AllocID 70", "PreAllocGrp", "SettlType 63", "SettlDate 64", "ClearingFeeIndicator 635",
+  "HandlInst 21", "ExDestination 100", "TrdgSesGrp", "ProcessCode 81", "FinancingDetails", "UndInstrmtGrp", "PrevClosePx 140", "LocateReqd 114",
+  "Stipulations", "RoundingDirection 468", "RoundingModulus 469", "SpreadOrBenchmarkCurveData", "YieldData", "Currency 15", "ComplianceID 376",
+  "SolicitedFlag 377", "IOIID 23", "QuoteID 117", "GTBookingInst 427", "CommissionData", "OrderCapacity 528", "OrderRestrictions 529",
+  "CustOrderCapacity 582", "ForexReq 121", "SettlCurrency 120", "BookingType 775", "Text 58", "EncodedTextLen 354", "EncodedText 355",
+  "PositionEffect 77", "CoveredOrUncovered 203", "CancellationRights 480", "MoneyLaunderingStatus 481", "RegistID 513", "Designation 494",
+  "Instrument 中除 Symbol、SecurityID、SecurityIDSource 外的字段（含 SecurityType 167）"];
+const APP = [
+  { id: "D", n: "5.1", name: "NewOrderSingle", dir: "客户端 → 交易所", purpose: "提交新的限价单或止损单（4.11）；限价单可带 TP/SL 模板（4.13）。",
+    rows: [["", "Standard Header（35 = D）"],
+      ["11", "ClOrdID", "Y", "客户端请求 ID（4.3） [G1]"],
+      ["1", "Account", "N", "若发送，须为本会话账户的 account id（账户的 Cura 原生地址，0x hex，大小写不限）；不符时拒绝，Text = unknown_account（附录 A）"],
+      ["55", "Symbol", "C", "市场代码，如 `btc_usdt`（4.1）；不发送 SecurityID (48) 时必填"],
+      ["21009", "MarketType", "N", "市场类型（4.1）：`0` 现货，不发送即 `0`；该 Symbol 下没有这个市场类型时按未知合约拒绝（`103 = 1`，`Text = no market btc_usdt with MarketType 1`）"],
+      ...SECID("`103 = 1`"),
+      ["54", "Side", "Y", "`1` Buy、`2` Sell"],
+      ["60", "TransactTime", "Y", "客户端时间，须在 ±5 秒内（4.8）"],
+      ["38", "OrderQty", "Y", "base 数量，lot 的整数倍"],
+      ["40", "OrdType", "Y", "`2` Limit、`3` Stop（止损，触发后为市价）、`4` Stop limit、`J` Market if touched（4.2、4.11）"],
+      ["44", "Price", "C", "`40 = 2` / `4` 时必填：限价，落在 tick 上；`40 = 3` / `J` 时不得发送"],
+      ["99", "StopPx", "C", "`40 = 3` / `4` / `J` 时必填：触发价，落在 tick 上；`40 = 2` 时拒绝"],
+      ["1109", "TriggerPriceDirection", "N", "`U` 向上、`D` 向下；仅止损类订单；不发送时按 4.2 推断（FIX 5.0 的 tag，见附录 C）"],
+      ["59", "TimeInForce", "N", "`1` GTC（2、4 的默认）、`3` IOC（3、J 的默认）、`4` FOK；3、J 不能为 GTC"],
+      ["18", "ExecInst", "N", "`6` post-only（3、J 不可）；不发送表示普通订单"],
+      ["", "TP/SL 模板：仅 `40 = 2`（4.13；自定义 tag，附录 C）"],
+      ["21020", "TpOrdType", "C", "`3` 止损市价、`4` 止损限价；发送任一 Tp tag 时必填"],
+      ["21021", "TpTriggerPx", "C", "TP 子单的触发价；发送任一 Tp tag 时必填"],
+      ["21022", "TpTriggerDirection", "N", "`U` / `D`；不发送时按 4.13 推断"],
+      ["21023", "TpPx", "C", "`21020 = 4` 时必填，`3` 时不得发送"],
+      ["21024", "SlOrdType", "C", "同 21020，用于 SL"],
+      ["21025", "SlTriggerPx", "C", "同 21021"],
+      ["21026", "SlTriggerDirection", "N", "同 21022"],
+      ["21027", "SlPx", "C", "同 21023"],
+      ["", "Standard Trailer"]],
+    other: { R: D_REJECT, Rnote: "→ ExecutionReport `150 = 8`，`103 = 11`。另外：`40 = 2` 带 StopPx、止损类订单带 Price（3、J）或 TP/SL tag、1109 不是 `U` / `D` 也按此拒绝", I: D_IGNORE },
+    answer: "回复 `ExecType = A`（PendingNew，来自交易所的 pending 执行记录）；撮合确认后 `0`（New）或 `8`（Rejected）；之后按成交与结束发送回报（5.8）。同步拒绝（价格/数量不合法、余额不足、市场暂停等）直接回复 `ExecType = 8`。",
+    example: "8=FIX.4.4|9=…|35=D|49=MM01|56=CURATED|34=12|52=20261130-08:00:00.000|11=q-1001|55=btc_usdt|54=1|60=20261130-08:00:00.000|38=0.01|40=2|44=65000.25|59=1|18=6|10=…\n35=D|11=q-1101|55=btc_usdt|54=2|60=…|38=0.01|40=4|99=63000|44=62990|59=1          （止损限价卖单，1109 推断为 D）\n35=D|11=q-1102|55=btc_usdt|54=1|60=…|38=0.01|40=2|44=65000|21020=4|21021=67000|21023=66990|21024=3|21025=63000  （限价买单带 TP/SL）\n35=D|11=q-1103|48=0x3f9c…|22=8|54=1|60=…|38=0.01|40=2|44=65000|59=1          （只用市场 ID 指明市场）\n35=8|37=NONE|11=q-1104|17=S1733990400000-1|150=8|39=8|103=1|55=eth_usdt|21009=0|48=0x3f9c…|22=8|54=1|38=0.01|40=2|151=0|14=0|6=0|58=SecurityID 0x3f9c… is not eth_usdt with MarketType 0     （市场 ID 与 Symbol 不符）" },
+  { id: "F", n: "5.2", name: "OrderCancelRequest", dir: "客户端 → 交易所", purpose: "撤销一个活跃订单。",
+    rows: [["", "Standard Header（35 = F）"],
+      ["41", "OrigClOrdID", "Y", "要撤订单的任一先前 ClOrdID，或 TP/SL 子单的 OrderID（4.13） [G1]"],
+      ["37", "OrderID", "N", "若发送则以其为准"],
+      ["11", "ClOrdID", "Y", "本撤单请求的 ID [G1]"],
+      ["1", "Account", "N", "若发送，须为本会话账户的 account id（账户的 Cura 原生地址，0x hex，大小写不限）；不符时拒绝，Text = unknown_account（附录 A）"],
+      ["55", "Symbol", "C", "须与订单一致；不发送 SecurityID (48) 时必填"],
+      ["21009", "MarketType", "N", "市场类型（4.1）：`0` 现货，不发送即 `0`；该 Symbol 下没有这个市场类型时按未知合约拒绝（OrderCancelReject，`102 = 99`，`Text = no market btc_usdt with MarketType 1`）"],
+      ...SECID("OrderCancelReject，`102 = 99`；指明的不是订单的市场时同 Symbol 不一致"),
+      ["54", "Side", "Y", "须与订单一致"],
+      ["60", "TransactTime", "Y", "±5 秒"],
+      ["38", "OrderQty", "N", "接受，不使用"],
+      ["", "Standard Trailer"]],
+    other: { I: ["SecondaryClOrdID 526", "ClOrdLinkID 583", "ListID 66", "OrigOrdModTime 586", "AcctIDSource 660", "AccountType 581", "Parties",
+      "FinancingDetails", "UndInstrmtGrp", "ComplianceID 376", "Text 58", "EncodedTextLen 354", "EncodedText 355", "Instrument 中除 Symbol、SecurityID、SecurityIDSource 外的字段（含 SecurityType 167）"] },
+    answer: "`ExecType = 6`（PendingCancel） [G4]，撤单完成后 `ExecType = 4`（Canceled，`ClOrdID` = 本请求，`OrigClOrdID` = 订单）。被拒绝时回复 OrderCancelReject，`434 = 1`。撤销 OCO 的任一腿（或 `OrigClOrdID` = ListID）撤销整对，两条腿各一条 `ExecType = 4`（4.12）。",
+    example: "35=F|11=q-1002|41=q-1001|55=btc_usdt|54=1|60=20261130-08:00:01.000\n35=F|11=q-1005|41=q-1103|48=0x3f9c…|22=8|54=1|60=20261130-08:00:01.500     （只用市场 ID）" },
+  { id: "G", n: "5.3", name: "OrderCancelReplaceRequest", dir: "客户端 → 交易所", purpose: "修改活跃订单的价格或数量，或未触发止损单的触发价。规则与时间优先级见 4.5、4.11。",
+    rows: [["", "Standard Header（35 = G）"],
+      ["41", "OrigClOrdID", "Y", "要改订单的任一先前 ClOrdID，或 TP/SL 子单的 OrderID（4.13） [G1]"],
+      ["37", "OrderID", "N", "若发送则以其为准"],
+      ["11", "ClOrdID", "Y", "本改单请求的 ID；改单成功后成为订单当前的 ClOrdID [G1]"],
+      ["1", "Account", "N", "若发送，须为本会话账户的 account id（账户的 Cura 原生地址，0x hex，大小写不限）；不符时拒绝，Text = unknown_account（附录 A）"],
+      ["55", "Symbol", "C", "须与订单一致；不发送 SecurityID (48) 时必填"],
+      ["21009", "MarketType", "N", "市场类型（4.1）：`0` 现货，不发送即 `0`；该 Symbol 下没有这个市场类型时按未知合约拒绝（OrderCancelReject，`102 = 99`，`Text = no market btc_usdt with MarketType 1`）"],
+      ...SECID("OrderCancelReject，`102 = 99`；指明的不是订单的市场时同 Symbol 不一致"),
+      ["54", "Side", "Y", "须与订单一致"],
+      ["60", "TransactTime", "Y", "±5 秒"],
+      ["38", "OrderQty", "Y", "新的总数量（含已成交），须大于已成交数量"],
+      ["40", "OrdType", "Y", "须与订单一致：`2` / `3` / `4` / `J`；止损市价单发送 `3` 或 `J` 均可（4.11）"],
+      ["44", "Price", "N", "新限价；不发送表示不变；`3` / `J` 不得发送"],
+      ["99", "StopPx", "N", "未触发的止损单：新触发价；不发送表示不变；其他订单发送时拒绝"],
+      ["1109", "TriggerPriceDirection", "N", "若发送须与订单一致"],
+      ["59", "TimeInForce", "N", "若发送须与订单一致 [G6]"],
+      ["18", "ExecInst", "N", "若发送须与订单一致 [G6]"],
+      ["", "Standard Trailer"]],
+    other: { R: D_REJECT, Rnote: "→ OrderCancelReject，`434 = 2`，`102 = 99`", I: [...D_IGNORE, "ListID 66", "OrigOrdModTime 586"] },
+    answer: "`ExecType = E`（PendingReplace） [G4]，撮合接受后 `ExecType = 5`（Replaced，带新条款，`OrigClOrdID` = 被替换的 ClOrdID）。被拒绝时回复 OrderCancelReject，`434 = 2`，订单保持原条款。OCO 的腿与成对的 TP/SL 子单不能修改：`102 = 99`，`Text = not_modifiable`。",
+    example: "35=G|11=q-1003|41=q-1001|55=btc_usdt|54=1|60=20261130-08:00:02.000|38=0.02|40=2|44=64999.5" },
+  { id: "H", n: "5.4", name: "OrderStatusRequest", dir: "客户端 → 交易所", purpose: "查询单个订单的当前状态。",
+    rows: [["", "Standard Header（35 = H）"],
+      ["11", "ClOrdID", "Y", "该订单任一 ClOrdID，或 TP/SL 子单的 OrderID（4.13） [G1]"],
+      ["37", "OrderID", "N", "若发送则以其为准"],
+      ["790", "OrdStatusReqID", "N", "回显"],
+      ["1", "Account", "N", "若发送，须为本会话账户的 account id（账户的 Cura 原生地址，0x hex，大小写不限）；不符时拒绝，Text = unknown_account（附录 A）"],
+      ["55", "Symbol", "Y", ""],
+      ["54", "Side", "Y", ""],
+      ["", "Standard Trailer"]],
+    other: { I: ["SecondaryClOrdID 526", "ClOrdLinkID 583", "Parties", "AcctIDSource 660", "FinancingDetails", "UndInstrmtGrp", "Instrument 中除 Symbol 外的字段（含 SecurityID 48：H 按 ClOrdID / OrderID 查找订单）"] },
+    answer: "一条 ExecutionReport，`ExecType = I`。已触发的止损单返回其触发后订单（带 StopOrderID 21013，4.11）。未知订单：`ExecType = I`，`OrdStatus = 8`，`OrdRejReason = 5`。",
+    example: "35=H|11=q-1001|55=btc_usdt|54=1|790=s-7" },
+  { id: "q", n: "5.5", name: "OrderMassCancelRequest", dir: "客户端 → 交易所", purpose: "撤销全部订单，或某一合约的全部订单。同时停止该做市商的算法单（4.6）。",
+    rows: [["", "Standard Header（35 = q）"],
+      ["11", "ClOrdID", "Y", "本请求的 ID"],
+      ["530", "MassCancelRequestType", "Y", "`7` 全部订单；`1` 指定合约的订单"],
+      ["55", "Symbol", "C", "`530 = 1` 且不发送 SecurityID (48) 时必填"],
+      ...SECID("`531 = 0`，`532 = 1`"),
+      ["21009", "MarketType", "N", "`530 = 1` 时：市场类型（4.1）：`0` 现货，不发送即 `0`；该 Symbol 下没有这个市场类型时按未知合约拒绝（`531 = 0`，`532 = 1`，`Text = no market btc_usdt with MarketType 1`）"],
+      ["21030", "OrderTypeFilter", "N", "自定义 tag：`1` 限价单（含市价单与已触发订单）、`2` 止损单（含 OCO 的腿与 TP/SL 子单）、`0` 全部（默认）"],
+      ["60", "TransactTime", "Y", "±5 秒"],
+      ["", "Standard Trailer"]],
+    other: { R: ["Side 54 [G7]"], Rnote: "→ OrderMassCancelReport，`531 = 0`，`532 = 99`；`530` = 2–6 → `531 = 0`，`532 = 0`",
+      I: ["SecondaryClOrdID 526", "TradingSessionID 336", "TradingSessionSubID 625", "UnderlyingInstrument", "Text 58", "EncodedTextLen 354", "EncodedText 355", "Instrument 中除 Symbol、SecurityID、SecurityIDSource 外的字段（含 SecurityType 167）"] },
+    answer: "OrderMassCancelReport（5.10），随后每笔被撤订单一条 `ExecType = 4`。",
+    example: "35=q|11=q-1004|530=7|60=20261130-08:00:03.000" },
+  { id: "AF", n: "5.6", name: "OrderMassStatusRequest", dir: "客户端 → 交易所", purpose: "查询全部活跃订单的状态（例如重连后核对）。",
+    rows: [["", "Standard Header（35 = AF）"],
+      ["584", "MassStatusReqID", "Y", "回显"],
+      ["585", "MassStatusReqType", "Y", "`7` 全部；`1` 指定合约"],
+      ["55", "Symbol", "C", "`585 = 1` 且不发送 SecurityID (48) 时必填"],
+      ...SECID("BusinessMessageReject，`380 = 0`"),
+      ["21009", "MarketType", "N", "`585 = 1` 时：市场类型（4.1）：`0` 现货，不发送即 `0`；该 Symbol 下没有这个市场类型时按未知合约拒绝（BusinessMessageReject，`380 = 0`，`Text = no market btc_usdt with MarketType 1`）"],
+      ["54", "Side", "N", "按方向过滤"],
+      ["21030", "OrderTypeFilter", "N", "按订单类型过滤，取值同 5.5"],
+      ["1", "Account", "N", "若发送，须为本会话账户的 account id（账户的 Cura 原生地址，0x hex，大小写不限）；不符时拒绝，Text = unknown_account（附录 A）"],
+      ["", "Standard Trailer"]],
+    other: { R: ["MassStatusReqType 585 = 2–6、8"], Rnote: "→ BusinessMessageReject，`380 = 0`",
+      I: ["Parties", "AcctIDSource 660", "TradingSessionID 336", "TradingSessionSubID 625", "UnderlyingInstrument", "Instrument 中除 Symbol、SecurityID、SecurityIDSource 外的字段（含 SecurityType 167）"] },
+    answer: "每个活跃订单一条 ExecutionReport，`ExecType = I`，`TotNumReports (911)` = 总数，最后一条 `LastRptRequested (912) = Y`。无活跃订单时发送一条占位回报：`OrderID = NONE`，`ClOrdID = NONE`，`OrdStatus = 8`，`911 = 0`，`912 = Y`，`Text = no live orders`。",
+    example: "35=AF|584=s-1|585=7" },
+  { id: "x", n: "5.7", name: "AssetListRequest", cn: "资产列表请求", dir: "客户端 → 交易所", purpose: "获取可交易资产（asset）及其参数。每项是一个交易对（市场），如 `btc_usdt`。**本规范命名**：FIX 4.4 标准名为 SecurityListRequest，本系统称 AssetListRequest；线上的 MsgType 不变（`35=x`），字段名沿用 FIX（如 SecurityReqID 320）。客户端若使用标准 FIX44.xml，两者是同一条消息。",
+    rows: [["", "Standard Header（35 = x）"],
+      ["320", "SecurityReqID", "Y", "回显"],
+      ["559", "SecurityListRequestType", "Y", "`4` 全部；`0` 指定 Symbol"],
+      ["55", "Symbol", "C", "`559 = 0` 且不发送 SecurityID (48) 时必填"],
+      ["48", "SecurityID", "N", "`559 = 0` 时：市场 ID（4.1），大小写不限；发送时由它确定市场，同时发送的 Symbol、MarketType 须与该市场一致；没有该市场或不一致时 `560 = 2`（AssetList 没有 Text）"],
+      ["22", "SecurityIDSource", "N", "随 48 发送时须为 `8`，否则 `560 = 2`；不带 48 时忽略"],
+      ["21009", "MarketType", "N", "`559 = 0` 时：市场类型（4.1）：`0` 现货，不发送即 `0`；该 Symbol 下没有这个市场类型时按未知合约拒绝（`560 = 2`）"],
+      ["263", "SubscriptionRequestType", "N", "仅 `0`（快照）"],
+      ["", "Standard Trailer"]],
+    other: { R: ["SecurityListRequestType 559 = 1–3", "SubscriptionRequestType 263 = 1、2"], Rnote: "→ AssetList，`560 = 1` / `5`",
+      I: ["InstrumentExtension", "FinancingDetails", "UndInstrmtGrp", "InstrmtLegGrp", "Currency 15", "Text 58", "TradingSessionID 336", "TradingSessionSubID 625", "Instrument 中除 Symbol、SecurityID、SecurityIDSource 外的字段（含 SecurityType 167）"] },
+    answer: "AssetList（5.11）。",
+    example: "35=x|320=r-1|559=4" },
+  { id: "8", n: "5.8", name: "ExecutionReport", dir: "交易所 → 客户端", purpose: "订单的每次变化（接收、确认、成交、改单、撤销、过期、拒绝），以及状态查询的应答。",
+    rows: [["", "Standard Header（35 = 8）"],
+      ["37", "OrderID", "Y", "交易所订单 ID；同步拒绝时为 `NONE`"],
+      ["11", "ClOrdID", "Y", "触发本回报的请求的 ClOrdID；无请求触发（如成交）时为订单当前 ClOrdID [G1]"],
+      ["41", "OrigClOrdID", "C", "`ExecType` = 5、4（撤单触发）、6、E 时"],
+      ["17", "ExecID", "Y", "来自执行记录的回报：`exec_seq`；没有执行记录的回报（状态应答、拒绝）：`S<毫秒>-<n>`（4.3） [G2]"],
+      ["19", "ExecRefID", "C", "`ExecType = H` 时，指向被取消成交的 ExecID"],
+      ["150", "ExecType", "Y", "见下表"],
+      ["39", "OrdStatus", "Y", "见下表"],
+      ["103", "OrdRejReason", "C", "`ExecType = 8` 时（附录 A.1）"],
+      ["55", "Symbol", "Y", ""],
+      ["21009", "MarketType", "Y", "市场类型（4.1）：`0` 现货；拒绝的下单回显请求的值，未发送时为 `0`"],
+      ["48", "SecurityID", "C", "市场 ID（4.1），紧随 21009；拒绝的下单：请求指明了存在的市场时为该市场的，否则回显请求的 48（请求未发送则不带）"],
+      ["22", "SecurityIDSource", "C", "随 48：`8`（拒绝的下单回显请求的值，未发送时为 `8`）"],
+      ["54", "Side", "Y", ""],
+      ["38", "OrderQty", "Y", "订单当前总数量"],
+      ["40", "OrdType", "Y", "`2` / `3` / `4` / `J`；止损市价单为 `3` 还是 `J` 按触发方向确定（4.11）；止损单触发后不变"],
+      ["44", "Price", "C", "订单当前限价；止损市价（`3` / `J`）及其触发后订单不发送"],
+      ["99", "StopPx", "C", "止损类订单（含 OCO 的腿、TP/SL 子单）：当前触发价"],
+      ["1109", "TriggerPriceDirection", "C", "止损类订单：`U` / `D`（推断时为推断的值）"],
+      ["636", "WorkingIndicator", "C", "止损类订单：`N` 未触发、`Y` 已触发（4.11）"],
+      ["59", "TimeInForce", "Y", "[G3]"],
+      ["18", "ExecInst", "C", "post-only 订单为 `6` [G3]"],
+      ["151", "LeavesQty", "Y", "剩余数量；订单结束后为 0"],
+      ["14", "CumQty", "Y", "累计成交数量"],
+      ["6", "AvgPx", "Y", "成交均价；未成交为 0 [G3]"],
+      ["32", "LastQty", "C", "`ExecType = F` 时：本次成交数量"],
+      ["31", "LastPx", "C", "`ExecType = F` 时：本次成交价格"],
+      ["851", "LastLiquidityInd", "C", "`ExecType = F` 时：`1` maker、`2` taker"],
+      ["12", "Commission", "C", "`ExecType = F` 时：本次成交手续费，以 quote 代币计，买卖相同（4.1）"],
+      ["13", "CommType", "C", "`3`（Absolute）"],
+      ["479", "CommCurrency", "C", "手续费币种：quote 代币的符号，买卖相同（大写；没有符号时为合约地址）"],
+      ["790", "OrdStatusReqID", "C", "应答 OrderStatusRequest 时回显"],
+      ["584", "MassStatusReqID", "C", "应答 OrderMassStatusRequest 时回显"],
+      ["911", "TotNumReports", "C", "同上：总条数"],
+      ["912", "LastRptRequested", "C", "同上：最后一条为 `Y`"],
+      ["378", "ExecRestatementReason", "C", "`ExecType = D` 时：`99`（Other）"],
+      ["66", "ListID", "C", "OCO 的腿：客户端的 ListID；成对的 TP/SL 子单：TP 子单的 OrderID"],
+      ["1385", "ContingencyType", "C", "同上：`1` OCO"],
+      ["", "止损单、OCO、TP/SL 的自定义 tag（附录 C）"],
+      ["21010", "TriggeredPrice", "C", "`ExecType = D`（触发）时：触发它的成交价"],
+      ["21011", "TriggeredTime", "C", "同上：触发时间"],
+      ["21012", "TriggeredOrderID", "C", "同上：触发后订单的 OrderID"],
+      ["21013", "StopOrderID", "C", "触发后订单的回报：止损单的 OrderID"],
+      ["21014", "ParentOrderID", "C", "TP/SL 子单：父订单的 OrderID"],
+      ["21015", "SiblingOrderID", "C", "OCO 的腿、成对的 TP/SL 子单：另一笔的 OrderID"],
+      ["21016", "GroupID", "C", "同上：交易所的组 ID（OCO：TP 腿的 OrderID；TP/SL 子单：父订单的 OrderID）"],
+      ["21017", "CloseReason", "C", "`ExecType = 4` / `C` 时的关闭原因：撮合给出的，如 `cancel_intent`、`ioc_reject`、`triggered_unfilled`；或交易所的 `oco`（OCO 另一腿触发，本腿被撤）"],
+      ["58", "Text", "N", "拒绝或关闭原因，如 `insufficient_balance`、`ioc_reject`、`cancel_intent`"],
+      ["198", "SecondaryOrderID", "N", "内部请求 ID"],
+      ["60", "TransactTime", "Y", "变化发生时间"],
+      ["", "Standard Trailer"]],
+    other: { I: ["其余 FIX 4.4 ExecutionReport 字段均不发送"] },
+    extra: "er",
+    example: "35=8|37=0x9b…|11=q-1001|17=1001|150=A|39=A|55=btc_usdt|21009=0|48=0x3f9c…|22=8|54=1|38=0.01|40=2|44=65000.25|59=1|18=6|151=0.01|14=0|6=0|60=…\n35=8|37=0x9b…|11=q-1001|17=1002|150=0|39=0|…|151=0.01|14=0|6=0\n35=8|37=0x9b…|11=q-1001|17=1003|150=F|39=1|…|151=0.006|14=0.004|6=65000.25|32=0.004|31=65000.25|851=1|12=0.000004|13=3|479=BTC\n35=8|37=0x9b…|11=q-1001|17=1004|150=F|39=2|…|151=0|14=0.01|6=65000.25|32=0.006|31=65000.25|851=1|12=0.000006|13=3|479=BTC\n35=8|37=0x5d…|11=q-1101|17=1101|150=0|39=0|55=btc_usdt|21009=0|48=0x3f9c…|22=8|54=2|38=0.01|40=4|44=62990|99=63000|1109=D|636=N|59=1|151=0.01|14=0|6=0     （止损限价卖单，未触发）\n35=8|37=0x5d…|11=q-1101|17=1107|150=D|39=0|378=99|…|40=4|44=62990|99=63000|1109=D|636=Y|151=0.01|14=0|6=0|21010=62995|21011=20261206-08:00:00.123|21012=0x7e…     （触发）\n35=8|37=0x7e…|11=q-1101|17=1108|150=F|39=2|…|40=4|99=63000|636=Y|151=0|14=0.01|6=62995|32=0.01|31=62995|851=2|…|21013=0x5d…     （触发后订单成交）" },
+  { id: "9", n: "5.9", name: "OrderCancelReject", dir: "交易所 → 客户端", purpose: "撤单或改单被拒绝。订单保持原状。",
+    rows: [["", "Standard Header（35 = 9）"],
+      ["37", "OrderID", "Y", "未知订单时为 `NONE`"],
+      ["11", "ClOrdID", "Y", "被拒请求的 ClOrdID"],
+      ["41", "OrigClOrdID", "Y", "被拒请求的 OrigClOrdID"],
+      ["39", "OrdStatus", "Y", "订单当前状态；未知订单为 `8`"],
+      ["434", "CxlRejResponseTo", "Y", "`1` 撤单、`2` 改单"],
+      ["102", "CxlRejReason", "N", "附录 A.2"],
+      ["58", "Text", "N", "交易所原因码"],
+      ["60", "TransactTime", "N", ""],
+      ["", "Standard Trailer"]],
+    other: { I: ["其余 FIX 4.4 字段均不发送"] }, answer: "", example: "35=9|37=0x9b…|11=q-1003|41=q-1001|39=1|434=2|102=3|58=duplicate_intent" },
+  { id: "r", n: "5.10", name: "OrderMassCancelReport", dir: "交易所 → 客户端", purpose: "批量撤单的应答。",
+    rows: [["", "Standard Header（35 = r）"],
+      ["11", "ClOrdID", "Y", "回显请求的 ClOrdID"],
+      ["37", "OrderID", "Y", "交易所为本次批量撤单分配的 ID"],
+      ["530", "MassCancelRequestType", "Y", "回显"],
+      ["531", "MassCancelResponse", "Y", "`0` 拒绝；否则等于 530"],
+      ["532", "MassCancelRejectReason", "C", "`531 = 0` 时（附录 A.4）"],
+      ["533", "TotalAffectedOrders", "N", "撤单数量"],
+      ["534", "NoAffectedOrders", "N", "重复组：每笔订单一项"],
+      ["41", "→ OrigClOrdID", "N", "订单当前 ClOrdID"],
+      ["535", "→ AffectedOrderID", "N", "订单 OrderID"],
+      ["55", "Symbol", "C", "`530 = 1` 时回显"],
+      ["21009", "MarketType", "C", "随 55 发送（4.1）"],
+      ["48", "SecurityID", "C", "随 55 发送：市场 ID（4.1）；请求指明的市场不存在时回显请求的 48（如有）"],
+      ["22", "SecurityIDSource", "C", "随 48：`8`"],
+      ["60", "TransactTime", "N", ""],
+      ["58", "Text", "N", ""],
+      ["", "Standard Trailer"]],
+    other: null, answer: "", example: "35=r|11=q-1004|37=mc-88|530=7|531=7|533=2|534=2|41=q-1001|535=0x9b…|41=q-1005|535=0x4c…\n35=r|11=q-1006|37=mc-89|530=1|531=1|55=btc_usdt|21009=0|48=0x3f9c…|22=8|533=1|534=1|41=q-1101|535=0x5d…     （一个市场）" },
+  { id: "y", n: "5.11", name: "AssetList", cn: "资产列表", dir: "交易所 → 客户端", purpose: "AssetListRequest 的应答：每个可交易资产（交易对）一项。FIX 4.4 标准名为 SecurityList，线上 MsgType 不变（`35=y`）。",
+    rows: [["", "Standard Header（35 = y）"],
+      ["320", "SecurityReqID", "Y", "回显"],
+      ["322", "SecurityResponseID", "Y", ""],
+      ["560", "SecurityRequestResult", "Y", "附录 A.5"],
+      ["393", "TotNoRelatedSym", "N", "合约总数"],
+      ["893", "LastFragment", "N", "分片时最后一片为 `Y`"],
+      ["146", "NoRelatedSym", "N", "重复组：每个合约一项"],
+      ["55", "→ Symbol", "Y", "`btc_usdt`"],
+      ["21009", "→ MarketType", "Y", "市场类型（4.1）：`0` 现货"],
+      ["48", "→ SecurityID", "Y", "市场 ID（4.1）：`0x` + 64 位小写 hex；客户端以它标识市场"],
+      ["22", "→ SecurityIDSource", "Y", "`8`（Exchange Symbol）"],
+      ["107", "→ SecurityDesc", "N", "显示名，如 `BTC/USDT`"],
+      ["15", "→ Currency", "Y", "quote 代币符号（大写；没有符号时为合约地址）"],
+      ["561", "→ RoundLot", "Y", "lot（数量步长）"],
+      ["562", "→ MinTradeVol", "Y", "最小数量（= lot）"],
+      ["21002–21008", "→ TickSize、MinNotional、MakerFeeBps、TakerFeeBps、MarketPaused、BaseToken、QuoteToken", "Y", "自定义 tag（附录 C）[G13]"],
+      ["", "Standard Trailer"]],
+    other: null, answer: "", example: "35=y|320=r-1|322=sl-1|560=0|393=1|146=1|55=btc_usdt|21009=0|48=0x3f9c…|22=8|107=BTC/USDT|15=USDT|561=0.0001|562=0.0001|…" },
+  { id: "j", n: "5.12", name: "BusinessMessageReject", dir: "交易所 → 客户端", purpose: "无法用其他消息表达的应用层拒绝：不支持的消息类型、限流、权限、系统不可用等。",
+    rows: [["", "Standard Header（35 = j）"],
+      ["45", "RefSeqNum", "N", "被拒消息的 MsgSeqNum"],
+      ["372", "RefMsgType", "Y", "被拒消息的 MsgType"],
+      ["379", "BusinessRejectRefID", "N", "被拒消息的 ClOrdID / ReqID"],
+      ["380", "BusinessRejectReason", "Y", "附录 A.3"],
+      ["58", "Text", "N", "交易所原因码，如 `rate_limited`"],
+      ["", "Standard Trailer"]],
+    other: null, answer: "", example: "35=j|45=57|372=R|380=3|58=unsupported message type" },
+  { id: "V", n: "5.13", name: "MarketDataRequest", dir: "客户端 → 交易所", purpose: "订阅或取消订阅行情。只在行情会话（MD，3.1）上接受。规则见 4.9。",
+    rows: [["", "Standard Header（35 = V）"],
+      ["262", "MDReqID", "Y", "订阅 ID；会话的活跃订阅内唯一（每个会话最多 20 个活跃订阅）。取消订阅时填原订阅的 MDReqID"],
+      ["263", "SubscriptionRequestType", "Y", "`0` 仅快照；`1` 快照 + 增量；`2` 取消订阅"],
+      ["264", "MarketDepth", "Y", "`0` 500 档（上限）；`1` 最优价；`N` 前 N 档（≤ 500）"],
+      ["265", "MDUpdateType", "C", "`263 = 1` 时：`1` 增量（默认）"],
+      ["266", "AggregatedBook", "N", "`Y`（默认）"],
+      ["267", "NoMDEntryTypes", "Y", "重复组"],
+      ["269", "→ MDEntryType", "Y", "`0` Bid、`1` Offer、`2` Trade"],
+      ["146", "NoRelatedSym", "Y", "重复组：可一次订阅多个合约"],
+      ["55", "→ Symbol", "Y", "市场代码；每个合约都必须带（重复组的第一个字段），带 SecurityID 时也一样"],
+      ["21009", "→ MarketType", "N", "市场类型（4.1）：`0` 现货，不发送即 `0`；该 Symbol 下没有这个市场类型时按未知合约拒绝（Y，`281 = 0`，`Text = no market btc_usdt with MarketType 1`）"],
+      ...SECID("Y，`281 = 0`", "→ "),
+      ["", "Standard Trailer"]],
+    other: { R: ["MDUpdateType 265 = 0", "AggregatedBook 266 = N", "MDEntryType 269 其他值（含当日统计 4 / 7 / 8 / B）", "MarketDepth 264 > 500"],
+      Rnote: "→ MarketDataRequestReject，`281` = 6 / 7 / 8 / 5；未知合约 `0`、重复 MDReqID `1`、超过 20 个订阅 `2`、取消不存在的订阅 `4`（附录 A.7）",
+      I: ["OpenCloseSettlFlag 286", "Scope 546", "MDImplicitDelete 547", "TrdgSesGrp", "ApplQueueAction 815", "ApplQueueMax 812", "UndInstrmtGrp", "InstrmtLegGrp", "Instrument 中除 Symbol、SecurityID、SecurityIDSource 外的字段（含 SecurityType 167）"] },
+    answer: "`263 = 0`：每个合约一条 W。`263 = 1`：每个合约一条 W，随后持续发送 X。`263 = 2`：停止发送，无应答。被拒绝时回复 Y。只在行情会话上接受；其他会话回复 `35 = j`，`380 = 3`。",
+    example: "35=V|262=md-1|263=1|264=10|265=1|267=3|269=0|269=1|269=2|146=1|55=btc_usdt\n35=V|262=md-2|263=1|264=1|265=1|267=2|269=0|269=1|146=1|55=btc_usdt|48=0x3f9c…|22=8     （带市场 ID 核对）" },
+  { id: "W", n: "5.14", name: "MarketDataSnapshotFullRefresh", dir: "交易所 → 客户端", purpose: "一个合约的完整快照：订阅时、以及行情源出现缺口需要重建时发送。",
+    rows: [["", "Standard Header（35 = W）"],
+      ["262", "MDReqID", "Y", "订阅 ID"],
+      ["55", "Symbol", "Y", ""],
+      ["21009", "MarketType", "Y", "市场类型（4.1）：`0` 现货"],
+      ["48", "SecurityID", "Y", "市场 ID（4.1）"],
+      ["22", "SecurityIDSource", "Y", "`8`"],
+      ["21032", "BookSeq", "Y", "自定义 tag（附录 C）：快照所反映的订单簿序号 `clob_seq`"],
+      ["268", "NoMDEntries", "Y", "重复组；买盘在前，各自从最优价开始"],
+      ["269", "→ MDEntryType", "Y", "订阅的类型之一"],
+      ["270", "→ MDEntryPx", "C", "价格（Bid / Offer / Trade / 4 / 7 / 8）"],
+      ["271", "→ MDEntrySize", "C", "数量：档位总量、成交数量或当日成交量（B）"],
+      ["290", "→ MDEntryPositionNo", "C", "Bid / Offer：档位，从 1 开始"],
+      ["272", "→ MDEntryDate", "C", "Trade / 统计：UTC 日期"],
+      ["273", "→ MDEntryTime", "C", "Trade：UTC 时间"],
+      ["274", "→ TickDirection", "C", "Trade：与上一笔成交价比较，`0` / `1` / `2` / `3`"],
+      ["21001", "→ AggressorSide", "C", "Trade：自定义 tag（附录 C），`1` 买方主动、`2` 卖方主动"],
+      ["21031", "→ TradeID", "C", "Trade：自定义 tag（附录 C），市场内唯一的成交 ID"],
+      ["", "Standard Trailer"]],
+    other: { I: ["其余 FIX 4.4 字段均不发送"] }, answer: "Trade 项为网关收到的最近一笔成交（网关启动后该市场还没有成交时不发送）；第一笔成交没有可比较的前一笔，不带 274。",
+    example: "35=W|262=md-1|55=btc_usdt|21009=0|48=0x3f9c…|22=8|21032=841|268=3|269=0|270=64999.5|271=0.42|290=1|269=1|270=65000.25|271=0.13|290=1|269=2|270=65000|271=0.004|272=20261201|273=08:00:00.123|274=0|21001=1|21031=7351-1-0" },
+  { id: "X", n: "5.15", name: "MarketDataIncrementalRefresh", dir: "交易所 → 客户端", purpose: "订阅后的增量变化：每条改变了订阅档位的订单簿记录一条，每笔成交一条。",
+    rows: [["", "Standard Header（35 = X）"],
+      ["262", "MDReqID", "Y", "订阅 ID"],
+      ["268", "NoMDEntries", "Y", "重复组"],
+      ["279", "→ MDUpdateAction", "Y", "`0` New、`1` Change、`2` Delete"],
+      ["269", "→ MDEntryType", "Y", ""],
+      ["55", "→ Symbol", "Y", "每项都带，便于一个订阅含多个合约"],
+      ["21009", "→ MarketType", "Y", "每项都带，紧随 55（4.1）"],
+      ["48", "→ SecurityID", "Y", "每项都带：市场 ID（4.1）；客户端按它区分订单簿"],
+      ["22", "→ SecurityIDSource", "Y", "每项都带：`8`。解析每项时须接受 55、21009、48、22，不要在它们处结束该项"],
+      ["270", "→ MDEntryPx", "Y", "Bid / Offer 以价格标识档位"],
+      ["271", "→ MDEntrySize", "C", "New / Change 时：新的总量；Delete 时不发送"],
+      ["272", "→ MDEntryDate", "C", "Trade / 统计"],
+      ["273", "→ MDEntryTime", "C", "Trade"],
+      ["274", "→ TickDirection", "C", "Trade"],
+      ["21001", "→ AggressorSide", "C", "Trade：自定义 tag（附录 C）"],
+      ["21031", "→ TradeID", "C", "Trade：自定义 tag（附录 C）"],
+      ["21032", "→ BookSeq", "C", "Bid / Offer：自定义 tag（附录 C），该变化的订单簿序号；同一条 X 的各项相同"],
+      ["", "Standard Trailer"]],
+    other: { I: ["其余 FIX 4.4 字段均不发送"] },
+    answer: "Bid / Offer：档位新出现为 `0`，数量变化为 `1`，档位清空或移出前 N 档为 `2`；同一条 X 中 Delete 在前。Trade：总是 `0`。",
+    example: "35=X|262=md-1|268=2|279=2|269=1|55=btc_usdt|21009=0|48=0x3f9c…|22=8|270=65000.25|21032=842|279=1|269=0|55=btc_usdt|21009=0|48=0x3f9c…|22=8|270=64999.5|271=0.38|21032=842" },
+  { id: "Y", n: "5.16", name: "MarketDataRequestReject", dir: "交易所 → 客户端", purpose: "订阅请求被拒绝。",
+    rows: [["", "Standard Header（35 = Y）"],
+      ["262", "MDReqID", "Y", "被拒订阅的 MDReqID"],
+      ["281", "MDReqRejReason", "N", "附录 A.7"],
+      ["58", "Text", "N", ""],
+      ["", "Standard Trailer"]],
+    other: null, answer: "", example: "35=Y|262=md-2|281=8|58=MDEntryType 9 not supported" },
+  { id: "E", n: "5.17", name: "NewOrderList", dir: "客户端 → 交易所", purpose: "一次提交最多 50 笔订单（v1.1，规则见 4.10），或一对 OCO 止损单（`1385 = 1`，规则见 4.12）。v1 只接受 OCO。",
+    rows: [["", "Standard Header（35 = E）"],
+      ["66", "ListID", "Y", "列表 ID；同一账户内永久唯一"],
+      ["394", "BidType", "Y", "`3` No bidding process"],
+      ["433", "ListExecInstType", "N", "`1` Immediate（默认）"],
+      ["1385", "ContingencyType", "N", "`1` OCO（4.12）：68 = 73 = 2；不发送为普通列表（FIX 5.0 的 tag，见附录 C）"],
+      ["68", "TotNoOrders", "Y", "列表订单总数，1–50，须等于 73；OCO 为 2"],
+      ["893", "LastFragment", "N", "`Y`（不支持分片）"],
+      ["73", "NoOrders", "Y", "重复组：每笔订单一项"],
+      ["11", "→ ClOrdID", "Y", "该笔订单的客户端请求 ID [G1]；OCO：该腿的 ID，与 ListID 及另一腿的 ClOrdID 不同（4.12）"],
+      ["67", "→ ListSeqNo", "Y", "列表内序号，从 1 开始"],
+      ["1", "→ Account", "N", "若发送，须为本会话账户的 account id（账户的 Cura 原生地址，0x hex，大小写不限）；不符时拒绝，Text = unknown_account（附录 A）"],
+      ["55", "→ Symbol", "C", "市场代码；不发送 SecurityID (48) 时必填"],
+      ["21009", "→ MarketType", "N", "同 5.1"],
+      ["48", "→ SecurityID", "N", "同 5.1；OCO 两腿须指明同一市场"],
+      ["22", "→ SecurityIDSource", "N", "同 5.1"],
+      ["54", "→ Side", "Y", "`1` Buy、`2` Sell"],
+      ["60", "→ TransactTime", "N", "±5 秒；不发送时按 SendingTime"],
+      ["38", "→ OrderQty", "Y", "同 5.1；OCO 两腿相同"],
+      ["40", "→ OrdType", "Y", "同 5.1；OCO 的腿为 `3` 或 `4`"],
+      ["44", "→ Price", "C", "同 5.1"],
+      ["99", "→ StopPx", "C", "同 5.1"],
+      ["1109", "→ TriggerPriceDirection", "C", "同 5.1；OCO 的腿必填，一腿 `U`、一腿 `D`"],
+      ["59", "→ TimeInForce", "N", "同 5.1"],
+      ["18", "→ ExecInst", "N", "`6` post-only（同 5.1）"],
+      ["21020–21027", "→ TP/SL 模板", "N", "同 5.1；OCO 的腿不可带"],
+      ["", "Standard Trailer"]],
+    other: { R: ["BidType 394 ≠ 3", "ListExecInstType 433 ≠ 1", "LastFragment 893 = N", "TotNoOrders 68 > 50 或与 73 不符", ...D_REJECT.map((t) => "→ " + t)],
+      Rnote: "列表级字段不合法 → ListStatus，`431 = 7`（整表拒绝）；订单级字段不合法 → 只拒绝该笔（ExecutionReport `150 = 8`）。OCO（`1385 = 1`）任何不合法都拒绝整对：ListStatus `431 = 7`，`1386 = 99`，每条腿 `150 = 8`；`1385` 的其他取值 → 整表拒绝",
+      I: ["BidID 390", "ClientBidID 391", "ProgRptReqs 414", "ProgPeriodInterval 415", "CancellationRights 480", "MoneyLaunderingStatus 481", "RegistID 513",
+        "ListExecInst 69", "EncodedListExecInstLen 352", "EncodedListExecInst 353", "AllowableOneSidednessPct 765", "AllowableOneSidednessValue 766",
+        "AllowableOneSidednessCurr 767", "→ SecondaryClOrdID 526", "→ ClOrdLinkID 583", "→ SettlInstMode 160", "→ SideValueInd 401", "→ 其余同 5.1 的忽略字段"] },
+    answer: "普通列表：一条 ListStatus（`429 = 1` Ack，`431 = 2` ReceivedForExecution），列出每笔订单的初始状态；随后每笔订单各自的 ExecutionReport（先 `150 = A`，再 `0` / `8` …）。OCO：一条 ListStatus（`429 = 4` ExecStarted，`431 = 3` Executing），随后每条腿的 ExecutionReport，带 66、1385、SiblingOrderID 21015、GroupID 21016（4.12）。",
+    example: "35=E|66=L-1001|394=3|68=2|73=2|11=q-2001|67=1|55=btc_usdt|54=1|38=0.01|40=2|44=64999.5|18=6|11=q-2002|67=2|55=btc_usdt|54=2|38=0.01|40=2|44=65001|18=6\n35=E|66=L-1002|394=3|1385=1|68=2|73=2|11=q-2011|67=1|55=btc_usdt|54=2|38=0.01|40=4|99=72000|44=71990|1109=U|11=q-2012|67=2|55=btc_usdt|54=2|38=0.01|40=3|99=60000|1109=D|59=3     （OCO 卖出：U 腿为 TP，D 腿为 SL）" },
+  { id: "K", n: "5.18", name: "ListCancelRequest", dir: "客户端 → 交易所", purpose: "撤销一个列表中所有仍活跃的订单（v1.1）。",
+    rows: [["", "Standard Header（35 = K）"],
+      ["66", "ListID", "Y", "要撤销的列表"],
+      ["60", "TransactTime", "Y", "±5 秒"],
+      ["58", "Text", "N", "忽略"],
+      ["", "Standard Trailer"]],
+    other: { I: ["TradeOriginationDate 229", "TradeDate 75", "EncodedTextLen 354", "EncodedText 355"] },
+    answer: "一条 ListStatus（`429 = 2`，`431 = 4` Cancelling）；随后被撤订单各一条 ExecutionReport `150 = 4`（`OrigClOrdID` = 订单的 ClOrdID）。OCO：撤销整对，随后 ListStatus `429 = 5`，`431 = 6`。未知 ListID → ListStatus `431 = 7`，`444 = unknown list`。",
+    example: "35=K|66=L-1001|60=20261201-08:00:05.000" },
+  { id: "M", n: "5.19", name: "ListStatusRequest", dir: "客户端 → 交易所", purpose: "查询一个列表中每笔订单的当前状态（v1.1）。",
+    rows: [["", "Standard Header（35 = M）"],
+      ["66", "ListID", "Y", ""],
+      ["58", "Text", "N", "忽略"],
+      ["", "Standard Trailer"]],
+    other: { I: ["EncodedTextLen 354", "EncodedText 355"] },
+    answer: "一条 ListStatus（`429 = 2` Response）。",
+    example: "35=M|66=L-1001" },
+  { id: "N", n: "5.20", name: "ListStatus", dir: "交易所 → 客户端", purpose: "列表或 OCO 的状态：NewOrderList 的确认、ListStatusRequest / ListCancelRequest 的应答，以及列表全部结束时的通知。",
+    rows: [["", "Standard Header（35 = N）"],
+      ["66", "ListID", "Y", ""],
+      ["1385", "ContingencyType", "C", "OCO：`1`"],
+      ["21016", "GroupID", "C", "OCO：交易所的组 ID（自定义 tag，附录 C）"],
+      ["429", "ListStatusType", "Y", "`1` Ack（回应普通列表 E）、`2` Response（回应 M / K；OCO 整对拒绝）、`4` ExecStarted（OCO 已接收）、`5` All done（全部订单结束时主动发送；OCO 一腿触发、另一腿被撤，或整对被撤）"],
+      ["82", "NoRpts", "Y", "`1`（列表 ≤ 50 笔，一条消息发完）"],
+      ["431", "ListOrderStatus", "Y", "`2` ReceivedForExecution、`3` Executing（OCO 已接收）、`4` Cancelling、`6` All done、`7` Reject（整表拒绝）"],
+      ["1386", "ListRejectReason", "C", "`431 = 7` 的 OCO：`99`（Other，附录 A.8）"],
+      ["83", "RptSeq", "Y", "`1`"],
+      ["444", "ListStatusText", "N", "整表拒绝的原因码"],
+      ["60", "TransactTime", "N", ""],
+      ["68", "TotNoOrders", "Y", "列表订单总数"],
+      ["893", "LastFragment", "N", "`Y`"],
+      ["73", "NoOrders", "Y", "重复组：每笔订单一项（整表拒绝时为 0）"],
+      ["11", "→ ClOrdID", "Y", ""],
+      ["14", "→ CumQty", "Y", "累计成交"],
+      ["39", "→ OrdStatus", "Y", "同 5.8"],
+      ["151", "→ LeavesQty", "Y", "剩余；订单结束后为 0"],
+      ["84", "→ CxlQty", "Y", "被撤销、过期或拒绝的数量"],
+      ["6", "→ AvgPx", "Y", "成交均价 [G3]"],
+      ["103", "→ OrdRejReason", "N", "被拒订单（附录 A.1）"],
+      ["58", "→ Text", "N", "原因码"],
+      ["", "Standard Trailer"]],
+    other: { I: ["其余 FIX 4.4 字段均不发送"] }, answer: "",
+    example: "35=N|66=L-1001|429=1|82=1|431=2|83=1|68=2|73=2|11=q-2001|14=0|39=A|151=0.01|84=0|6=0|11=q-2002|14=0|39=A|151=0.01|84=0|6=0\n35=N|66=L-1002|1385=1|21016=0x3a…|429=4|82=1|431=3|83=1|68=2|73=2|11=q-2011|14=0|39=A|151=0.01|84=0|6=0|11=q-2012|14=0|39=A|151=0.01|84=0|6=0     （OCO 已接收）" },
+];
+const ER_SCEN = [
+  ["交易所已接收下单", "A", "PendingNew", "A", "PendingNew", ""],
+  ["同步拒绝（交易所校验未通过）", "8", "Rejected", "8", "Rejected", "带 103"],
+  ["撮合确认，订单生效", "0", "New", "0", "New", ""],
+  ["撮合拒绝下单（含 post-only 会立即成交）", "8", "Rejected", "8", "Rejected", ""],
+  ["部分成交", "F", "Trade", "1", "PartiallyFilled", "带 32 / 31 / 851 / 12"],
+  ["全部成交", "F", "Trade", "2", "Filled", ""],
+  ["交易所已接收撤单 [G4]", "6", "PendingCancel", "6", "PendingCancel", ""],
+  ["交易所已接收改单 [G4]", "E", "PendingReplace", "E", "PendingReplace", ""],
+  ["改单生效", "5", "Replaced", "0 / 1", "New / PartiallyFilled", "带新条款"],
+  ["撤销（撤单、IOC 剩余、FOK 未能全部成交、批量撤单、断线撤单、自成交保护等）", "4", "Canceled", "4", "Canceled", "Text = 关闭原因"],
+  ["过期", "C", "Expired", "C", "Expired", ""],
+  ["订单暂停 / 恢复 [G4]", "9 / D", "Suspended / Restated", "9 / 原状态", "", ""],
+  ["成交在结算失败后被取消 [G4]", "H", "TradeCancel", "原状态", "", "带 19"],
+  ["状态查询应答（H、AF、重复 ClOrdID）", "I", "OrderStatus", "当前状态", "", ""],
+  ["止损单生效，未触发（4.11）", "0", "New", "0", "New", "636 = N"],
+  ["止损单触发（4.11）", "D", "Restated", "0", "New", "636 = Y，378 = 99，带 21010 / 21011 / 21012；每笔止损单一条，在触发后订单的回报之前"],
+  ["触发后订单既未成交也未挂单", "4", "Canceled", "4", "Canceled", "21017 = triggered_unfilled"],
+  ["OCO 另一腿触发，本腿被撤（4.12）", "4", "Canceled", "4", "Canceled", "带 21015（触发的腿），21017 = oco"],
+  ["TP/SL 子单生成，主动发送（4.13）", "0", "New", "0", "New", "636 = N，带 21014；成对时带 66 / 1385 / 21015 / 21016"],
+];
+$("appmsgs").innerHTML = APP.map((m) => `
+  <h3 id="m-${m.id}"><span class="n">${m.n}.</span>${esc(m.name)}${m.cn ? `（${esc(m.cn)}）` : ""} <code>35=${esc(m.id)}</code></h3>
+  <div class="kv"><div>方向</div><div>${esc(m.dir)}</div><div>用途</div><div>${md(m.purpose)}</div></div>
+  <table>${fieldTable(m.rows)}</table>
+  ${m.extra === "er" ? `<h4>ExecType 与 OrdStatus</h4><table><thead><tr><th>事件</th><th style="width:70px">150</th><th>ExecType</th><th style="width:80px">39</th><th>OrdStatus</th><th>说明</th></tr></thead><tbody>
+    ${ER_SCEN.map((r) => `<tr><td>${md(r[0])}</td><td class="tag">${esc(r[1])}</td><td>${esc(r[2])}</td><td class="tag">${esc(r[3])}</td><td>${esc(r[4])}</td><td>${esc(r[5])}</td></tr>`).join("")}
+    </tbody></table><p class="meta">链上结算的进展（结算完成、结算失败但未取消）不通过 FIX 发送，可通过 JSON-RPC 查询。</p>` : ""}
+  ${otherFields(m.other)}
+  ${m.answer ? `<h4>应答</h4><p>${md(m.answer)}</p>` : ""}
+  <h4>示例</h4><pre>${esc(m.example)}</pre>`).join("");
+
+/* ======================================================================== appendix A */
+const REASONS = [
+  ["A.1", "OrdRejReason (103)", "ExecutionReport，ExecType = 8", [
+    ["0", "Broker / Exchange option", "余额不足（`insufficient_balance`）"], ["1", "Unknown symbol", "未知合约（`unknown_market`）；`MarketType (21009)` 在该 Symbol 下没有市场（`no market btc_usdt with MarketType 1`）；`SecurityID (48)` 没有市场（`no market with SecurityID 0x…`）或与 Symbol / MarketType 不符（`SecurityID 0x… is not btc_usdt with MarketType 0`），`SecurityIDSource (22)` 不是 8（`SecurityIDSource (22) must be 8`）（4.1）"],
+    ["2", "Exchange closed", "市场被暂停（`pair_paused`）"], ["3", "Order exceeds limit", "超过金额、持仓或每市场活跃止损单数量上限（`limit_exceeded`）"],
+    ["5", "Unknown order", "状态查询的订单不存在"], ["6", "Duplicate order", "ClOrdID 已用于不同条款的请求"],
+    ["8", "Stale order", "TransactTime 不在 ±5 秒内"], ["11", "Unsupported order characteristic", "不支持的订单类型、有效期、ExecInst 或字段；价格或 StopPx 不在 tick 上；止损类订单缺少 StopPx、3 / J 带 Price 或为 GTC / post-only、4 缺少 Price；限价单带 StopPx；1109 不是 `U` / `D`；止损单带 TP/SL tag、TP/SL tag 不完整或 TpPx / SlPx 与类型不符；跟踪止损、GTD"],
+    ["13", "Incorrect quantity", "数量不是 lot 的整数倍、为 0 或低于最小金额"], ["15", "Unknown account(s)", "Account (1) 不是本会话账户的 account id（D、E 的腿；H 的应答为 150 = I、39 = 8）"],
+    ["99", "Other", "其他，`Text` 为原因码（如 `self_trade`、`mm_frozen`、`mm_reduce_only`）"]]],
+  ["A.2", "CxlRejReason (102)", "OrderCancelReject", [
+    ["0", "Too late to cancel", "订单已结束"], ["1", "Unknown order", "OrigClOrdID / OrderID 不存在"],
+    ["3", "Order already in pending status", "前一个改单未答复，或订单有成交 / 变更在途"], ["6", "Duplicate ClOrdID", "ClOrdID 已用于不同条款的请求"],
+    ["99", "Other", "其他（不允许的修改、条款不变、post-only 会成交等），`Text` 为原因码；修改 OCO 的腿或成对的 TP/SL 子单（`not_modifiable`）；给非止损单或已触发订单改 StopPx（`invalid_terms`）；Account (1) 不是本会话的账户（`unknown_account`）；`MarketType (21009)` 在该 Symbol 下没有市场（`no market btc_usdt with MarketType 1`）；`SecurityID (48)` 没有市场（`no market with SecurityID 0x…`）或与 Symbol / MarketType 不符（`SecurityID 0x… is not btc_usdt with MarketType 0`），`SecurityIDSource (22)` 不是 8（`SecurityIDSource (22) must be 8`）（4.1）"]]],
+  ["A.3", "BusinessRejectReason (380)", "BusinessMessageReject", [
+    ["0", "Other", "限流（`rate_limited`）、内部错误、不支持的请求类型值；AF 的 Symbol 未知、该 Symbol 下没有其 `MarketType` 的市场，或其 `SecurityID` / `SecurityIDSource` 不符（`Text` 同 A.1，4.1）"], ["3", "Unsupported message type", "第 2 章中不支持的消息；v1 中的 K、M；发到不收它的会话类型的消息（`V is not taken on OE sessions; use MD`，3.1）"],
+    ["4", "Application not available", "交易所启动追赶中"], ["6", "Not authorized", "API key 无该市场交易权限；AF 的 Account (1) 不是本会话的账户（`unknown_account`）"]]],
+  ["A.4", "MassCancelRejectReason (532)", "OrderMassCancelReport，531 = 0", [
+    ["0", "Mass cancel not supported", "MassCancelRequestType 为 2–6"], ["1", "Invalid or unknown security", "未知合约，该 Symbol 下没有其 `MarketType` 的市场，或 `SecurityID` / `SecurityIDSource` 不符（`Text` 同 A.1，4.1）"], ["99", "Other", "带 Side 过滤 [G7]"]]],
+  ["A.5", "SecurityRequestResult (560)", "AssetList", [
+    ["0", "Valid request", ""], ["1", "Invalid or unsupported request", "SecurityListRequestType 为 1–3"],
+    ["2", "No instruments found", "Symbol 不存在，该 Symbol 下没有其 `MarketType` 的市场，或 `SecurityID` / `SecurityIDSource` 不符（没有 Text，4.1）"], ["5", "Request for instrument data not supported", "订阅（263 = 1、2）"]]],
+  ["A.6", "SessionRejectReason (373)", "Reject (3)", [
+    ["0–17、99", "按 FIX 4.4 定义", "会话级格式错误；`9` CompID problem 也用于不支持的路由字段"]]],
+  ["A.7", "MDReqRejReason (281)", "MarketDataRequestReject (Y)", [
+    ["0", "Unknown symbol", "合约不存在，该 Symbol 下没有其 `MarketType` 的市场，或 `SecurityID` / `SecurityIDSource` 不符（`Text` 同 A.1，4.1）"], ["1", "Duplicate MDReqID", "MDReqID 已被活跃订阅使用"],
+    ["2", "Insufficient bandwidth", "会话已有 20 个活跃订阅"],
+    ["4", "Unsupported SubscriptionRequestType", "263 不是 0 / 1 / 2，或取消一个不存在的订阅"],
+    ["5", "Unsupported MarketDepth", "MarketDepth > 500"], ["6", "Unsupported MDUpdateType", "`265 = 0`（仅支持增量）"],
+    ["7", "Unsupported AggregatedBook", "`266 = N`（无逐笔订单簿）"], ["8", "Unsupported MDEntryType", "269 不在 0 / 1 / 2 之内（当日统计 4 / 7 / 8 / B 不提供）"]]],
+  ["A.8", "ListRejectReason (1386)", "ListStatus (N)，OCO 整对拒绝（431 = 7）", [
+    ["99", "Other", "腿数不是 2；两腿 Symbol、Side 或 OrderQty 不同；腿缺少 1109 或两腿同向；腿的 OrdType 不是 3 / 4；腿带 TP/SL tag；或任一腿按 A.1 被拒。`ListStatusText (444)` 为原因码（如 `invalid_terms`、`insufficient_balance`、`limit_exceeded`、`unknown_account`）"]]],
+];
+$("reasons").innerHTML = REASONS.map(([n, f, where, rows]) => `<h3 id="r-${n}"><span class="n">${n}</span>${esc(f)}</h3>
+  <p class="meta">用于：${esc(where)}。仅列出本系统使用的值。</p>
+  <table><thead><tr><th style="width:90px">值</th><th style="width:260px">含义</th><th>使用场景</th></tr></thead><tbody>
+  ${rows.map((r) => `<tr><td class="tag">${esc(r[0])}</td><td>${esc(r[1])}</td><td>${md(r[2])}</td></tr>`).join("")}</tbody></table>`).join("");
+
+/* ======================================================================== appendix D */
+const GAPS = [
+  ["G1", "P0", "客户端请求 ID（ClOrdID / OrigClOrdID）", "D、F、G、H 的 ClOrdID；重复 ClOrdID 处理（ADR 0001）", ["y","已完成（mm_pool_desk PR #46）"]],
+  ["G2", "P0", "可重放、带稳定 ID 的执行记录", "ExecID；断线期间的回报（3.1）", ["y","已完成（mm_pool_desk PR #48：mm_executions，ExecID = exec_seq）；网关 v1 仍不按 ResendRequest 重发"]],
+  ["G3", "P0", "执行记录带均价与订单条款", "AvgPx、TimeInForce、ExecInst", ["y","已完成（mm_pool_desk PR #49）"]],
+  ["G8", "P0", "网关可转发的登录", "Logon 认证（3.4）", ["y","已完成（mm_pool_desk PR #47：mm_loginFix，Binance 式 Ed25519 Logon 签名，由 desk 验证）"]],
+  ["G4", "P1", "补充执行类型", "PendingCancel、PendingReplace、Suspended、TradeCancel；区分改/撤单被拒", ["n","未完成"]],
+  ["G9", "P1", "CompID 注册", "SenderCompID、来源地址（3.1）", ["y","已完成（mm_pool_desk PR #52：每把 key 的 SenderCompID 与可选的来源地址）"]],
+  ["G5", "P1", "FOK、止损单等订单类型", "TimeInForce 4（FOK）；OrdType 3 / 4 / J 与 StopPx（4.11）；OCO（4.12）；TP/SL（4.13）；OrdType 1（市价）、TimeInForce 0 / 6（DAY / GTD）", ["g","部分完成：FOK、止损单、OCO、TP/SL 在 desk 已完成（mm_pool_desk PR #46，testnet2 e2e），网关已实现（PR #52）；市价、DAY、GTD 未做"]],
+  ["G6", "P2", "改单时修改 TIF / post-only", "当前不允许", ["n","未完成"]],
+  ["G7", "P2", "批量撤单按方向", "q 的 Side", ["n","未完成"]],
+  ["G13", "P2", "合约参数的自定义 tag", "AssetList", ["n","未完成"]],
+  ["G15", "P1", "行情频道名与 pipeline 一致（desk 授予 `market:<market_type>:<symbol>`，pipeline 曾发布 `market:<symbol>:<market_type>`）；pipeline 开启行情发布", "行情 V / W / X / Y（4.9）", ["y","已解决：match-engine #217 起 pipeline 发布 `market:<market_type>:<symbol>` 与 `kline:<market_type>:<symbol>:<interval>`，即 desk 一直授予的频道名；desk 无需改动"]],
+  ["G16", "P2", "批量下单可带 ListID，desk 保存并可按 ListID 查询订单（否则由网关持久化 ListID 与 ClOrdID 的对应）", "列表 E / K / M / N（4.10）", ["n","未完成"]],
+  ["G17", "P2", "execution 带止损单的字段：trigger_direction、triggered_at、stop_order_id、parent_order_id、sibling_order_id、group_id，OrderView 带 group_id；OCO 每条腿的 client_request_id；被撤的另一腿带关闭原因；TP/SL 子单的客户端 ID（目前 ClOrdID = 子单的 OrderID，66 个字符，超过客户端 ID 的 36 个字符）", "止损单、OCO、TP/SL 的回报（4.11–4.13）", ["g","部分完成（mm_pool_desk PR #46）：execution 带这些字段，网关不需查询 mm_getOrder；OCO 每条腿有自己的 client_request_id，可按它查询和撤单；被撤的另一腿关闭原因为 oco。未完成：TP/SL 子单的客户端 ID"]],
+];
+$("t-gaps").innerHTML = `<thead><tr><th style="width:60px">#</th><th style="width:60px">优先级</th><th>desk 改动</th><th>影响的 FIX 功能</th><th style="width:200px">状态</th></tr></thead><tbody>` +
+  GAPS.map((g) => `<tr><td class="tag">${g[0]}</td><td><span class="st ${g[1] === "P0" ? "s-r" : g[1] === "P1" ? "s-g" : "s-n"}">${g[1]}</span></td><td>${esc(g[2])}</td><td>${esc(g[3])}</td><td><span class="st s-${g[4][0]}">${esc(g[4][1])}</span></td></tr>`).join("") + `</tbody>`;
+
+/* ======================================================================== TOC + search */
+function buildToc() {
+  const items = [...document.querySelectorAll("main h2, main h3, main h4")].filter((h) => h.id);
+  $("toc").innerHTML = items.map((h) => `<a class="${h.tagName === "H2" ? "l2" : "l3"}" style="${h.tagName === "H4" ? "padding-left:28px" : ""}" href="#${h.id}">${h.innerHTML.replace(/<span class="n">([^<]*)<\/span>/, "$1 ")}</a>`).join("");
+}
+buildToc();
+$("q").addEventListener("input", (e) => {
+  const q = e.target.value.trim().toLowerCase();
+  document.querySelectorAll("#toc a").forEach((a) => { a.style.display = !q || a.textContent.toLowerCase().includes(q) ? "" : "none"; });
+  document.querySelectorAll("main tbody tr").forEach((tr) => { tr.style.outline = q && tr.textContent.toLowerCase().includes(q) ? "2px solid var(--acc)" : ""; });
+});
+</script>
+</body>
+</html>

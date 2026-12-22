@@ -1,0 +1,10 @@
+#!/bin/sh
+set -eu
+CURATED_ROOT=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+if [ -n "${CURATED_PYTHON:-}" ]; then
+    exec "$CURATED_PYTHON" "$CURATED_ROOT/cli.py" "$@"
+elif [ -x "$CURATED_ROOT/.venv/bin/python" ]; then
+    exec "$CURATED_ROOT/.venv/bin/python" "$CURATED_ROOT/cli.py" "$@"
+else
+    exec python3 "$CURATED_ROOT/cli.py" "$@"
+fi

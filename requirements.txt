@@ -1,0 +1,5 @@
+quickfix==1.16.0
+cryptography>=42,<48
+aiohttp>=3.11,<4
+websockets>=15,<16
+coincurve>=21,<22

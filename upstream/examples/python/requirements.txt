@@ -1,0 +1,5 @@
+# QuickFIX (C++ engine, SWIG bindings). PyPI ships source only: pip compiles it (5-8 minutes),
+# which needs a C++ compiler and the Python headers; see README.md.
+quickfix==1.16.0
+# Ed25519 for the Logon signature.
+cryptography>=42

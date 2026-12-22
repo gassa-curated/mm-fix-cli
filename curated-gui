@@ -1,0 +1,10 @@
+#!/bin/sh
+set -eu
+CURATED_GUI_ROOT=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+if [ -n "${CURATED_PYTHON:-}" ]; then
+    exec "$CURATED_PYTHON" "$CURATED_GUI_ROOT/gui.py" "$@"
+elif [ -x "$CURATED_GUI_ROOT/.venv/bin/python" ]; then
+    exec "$CURATED_GUI_ROOT/.venv/bin/python" "$CURATED_GUI_ROOT/gui.py" "$@"
+else
+    exec python3 "$CURATED_GUI_ROOT/gui.py" "$@"
+fi

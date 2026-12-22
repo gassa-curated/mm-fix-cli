@@ -1,0 +1,14 @@
+# Read-only application requests. Login on all three session roles.
+connect
+ping DC
+ping MD
+ping OE
+markets
+orders
+snapshot
+subscribe btc_usdt eth_usdt --name crypto
+watch --seconds 5 --session MD
+unsubscribe crypto
+events --session DC --type 8 --limit 5
+sessions
+quit

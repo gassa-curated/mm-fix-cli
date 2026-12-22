@@ -1,0 +1,256 @@
+{
+  "prices": {
+    "us1m_usdt": {
+      "market_id": null,
+      "price": null,
+      "asof_utc": "REPLACE_WITH_SOURCE_UTC_TIMESTAMP",
+      "source": "REPLACE_WITH_REFERENCE_SOURCE"
+    },
+    "us1m_usdc": {
+      "market_id": null,
+      "price": null,
+      "asof_utc": "REPLACE_WITH_SOURCE_UTC_TIMESTAMP",
+      "source": "REPLACE_WITH_REFERENCE_SOURCE"
+    },
+    "us3m_usdt": {
+      "market_id": null,
+      "price": null,
+      "asof_utc": "REPLACE_WITH_SOURCE_UTC_TIMESTAMP",
+      "source": "REPLACE_WITH_REFERENCE_SOURCE"
+    },
+    "us3m_usdc": {
+      "market_id": null,
+      "price": null,
+      "asof_utc": "REPLACE_WITH_SOURCE_UTC_TIMESTAMP",
+      "source": "REPLACE_WITH_REFERENCE_SOURCE"
+    },
+    "us6m_usdt": {
+      "market_id": null,
+      "price": null,
+      "asof_utc": "REPLACE_WITH_SOURCE_UTC_TIMESTAMP",
+      "source": "REPLACE_WITH_REFERENCE_SOURCE"
+    },
+    "us6m_usdc": {
+      "market_id": null,
+      "price": null,
+      "asof_utc": "REPLACE_WITH_SOURCE_UTC_TIMESTAMP",
+      "source": "REPLACE_WITH_REFERENCE_SOURCE"
+    },
+    "us2y_usdt": {
+      "market_id": null,
+      "price": null,
+      "asof_utc": "REPLACE_WITH_SOURCE_UTC_TIMESTAMP",
+      "source": "REPLACE_WITH_REFERENCE_SOURCE"
+    },
+    "us2y_usdc": {
+      "market_id": null,
+      "price": null,
+      "asof_utc": "REPLACE_WITH_SOURCE_UTC_TIMESTAMP",
+      "source": "REPLACE_WITH_REFERENCE_SOURCE"
+    },
+    "us5y_usdt": {
+      "market_id": null,
+      "price": null,
+      "asof_utc": "REPLACE_WITH_SOURCE_UTC_TIMESTAMP",
+      "source": "REPLACE_WITH_REFERENCE_SOURCE"
+    },
+    "us5y_usdc": {
+      "market_id": null,
+      "price": null,
+      "asof_utc": "REPLACE_WITH_SOURCE_UTC_TIMESTAMP",
+      "source": "REPLACE_WITH_REFERENCE_SOURCE"
+    },
+    "us10y_usdt": {
+      "market_id": null,
+      "price": null,
+      "asof_utc": "REPLACE_WITH_SOURCE_UTC_TIMESTAMP",
+      "source": "REPLACE_WITH_REFERENCE_SOURCE"
+    },
+    "us10y_usdc": {
+      "market_id": null,
+      "price": null,
+      "asof_utc": "REPLACE_WITH_SOURCE_UTC_TIMESTAMP",
+      "source": "REPLACE_WITH_REFERENCE_SOURCE"
+    },
+    "us30y_usdt": {
+      "market_id": null,
+      "price": null,
+      "asof_utc": "REPLACE_WITH_SOURCE_UTC_TIMESTAMP",
+      "source": "REPLACE_WITH_REFERENCE_SOURCE"
+    },
+    "us30y_usdc": {
+      "market_id": null,
+      "price": null,
+      "asof_utc": "REPLACE_WITH_SOURCE_UTC_TIMESTAMP",
+      "source": "REPLACE_WITH_REFERENCE_SOURCE"
+    },
+    "btc_usdt": {
+      "market_id": null,
+      "price": null,
+      "asof_utc": "REPLACE_WITH_SOURCE_UTC_TIMESTAMP",
+      "source": "REPLACE_WITH_REFERENCE_SOURCE"
+    },
+    "eth_usdt": {
+      "market_id": null,
+      "price": null,
+      "asof_utc": "REPLACE_WITH_SOURCE_UTC_TIMESTAMP",
+      "source": "REPLACE_WITH_REFERENCE_SOURCE"
+    },
+    "bnb_usdt": {
+      "market_id": null,
+      "price": null,
+      "asof_utc": "REPLACE_WITH_SOURCE_UTC_TIMESTAMP",
+      "source": "REPLACE_WITH_REFERENCE_SOURCE"
+    },
+    "sol_usdt": {
+      "market_id": null,
+      "price": null,
+      "asof_utc": "REPLACE_WITH_SOURCE_UTC_TIMESTAMP",
+      "source": "REPLACE_WITH_REFERENCE_SOURCE"
+    },
+    "xrp_usdt": {
+      "market_id": null,
+      "price": null,
+      "asof_utc": "REPLACE_WITH_SOURCE_UTC_TIMESTAMP",
+      "source": "REPLACE_WITH_REFERENCE_SOURCE"
+    },
+    "sui_usdt": {
+      "market_id": null,
+      "price": null,
+      "asof_utc": "REPLACE_WITH_SOURCE_UTC_TIMESTAMP",
+      "source": "REPLACE_WITH_REFERENCE_SOURCE"
+    },
+    "tia_usdt": {
+      "market_id": null,
+      "price": null,
+      "asof_utc": "REPLACE_WITH_SOURCE_UTC_TIMESTAMP",
+      "source": "REPLACE_WITH_REFERENCE_SOURCE"
+    },
+    "avax_usdt": {
+      "market_id": null,
+      "price": null,
+      "asof_utc": "REPLACE_WITH_SOURCE_UTC_TIMESTAMP",
+      "source": "REPLACE_WITH_REFERENCE_SOURCE"
+    },
+    "sei_usdt": {
+      "market_id": null,
+      "price": null,
+      "asof_utc": "REPLACE_WITH_SOURCE_UTC_TIMESTAMP",
+      "source": "REPLACE_WITH_REFERENCE_SOURCE"
+    },
+    "dot_usdt": {
+      "market_id": null,
+      "price": null,
+      "asof_utc": "REPLACE_WITH_SOURCE_UTC_TIMESTAMP",
+      "source": "REPLACE_WITH_REFERENCE_SOURCE"
+    },
+    "near_usdt": {
+      "market_id": null,
+      "price": null,
+      "asof_utc": "REPLACE_WITH_SOURCE_UTC_TIMESTAMP",
+      "source": "REPLACE_WITH_REFERENCE_SOURCE"
+    },
+    "doge_usdt": {
+      "market_id": null,
+      "price": null,
+      "asof_utc": "REPLACE_WITH_SOURCE_UTC_TIMESTAMP",
+      "source": "REPLACE_WITH_REFERENCE_SOURCE"
+    },
+    "shib_usdt": {
+      "market_id": null,
+      "price": null,
+      "asof_utc": "REPLACE_WITH_SOURCE_UTC_TIMESTAMP",
+      "source": "REPLACE_WITH_REFERENCE_SOURCE"
+    },
+    "pepe_usdt": {
+      "market_id": null,
+      "price": null,
+      "asof_utc": "REPLACE_WITH_SOURCE_UTC_TIMESTAMP",
+      "source": "REPLACE_WITH_REFERENCE_SOURCE"
+    },
+    "trx_usdt": {
+      "market_id": null,
+      "price": null,
+      "asof_utc": "REPLACE_WITH_SOURCE_UTC_TIMESTAMP",
+      "source": "REPLACE_WITH_REFERENCE_SOURCE"
+    },
+    "ada_usdt": {
+      "market_id": null,
+      "price": null,
+      "asof_utc": "REPLACE_WITH_SOURCE_UTC_TIMESTAMP",
+      "source": "REPLACE_WITH_REFERENCE_SOURCE"
+    },
+    "bch_usdt": {
+      "market_id": null,
+      "price": null,
+      "asof_utc": "REPLACE_WITH_SOURCE_UTC_TIMESTAMP",
+      "source": "REPLACE_WITH_REFERENCE_SOURCE"
+    },
+    "ltc_usdt": {
+      "market_id": null,
+      "price": null,
+      "asof_utc": "REPLACE_WITH_SOURCE_UTC_TIMESTAMP",
+      "source": "REPLACE_WITH_REFERENCE_SOURCE"
+    },
+    "eur_usd": {
+      "market_id": null,
+      "price": null,
+      "asof_utc": "REPLACE_WITH_SOURCE_UTC_TIMESTAMP",
+      "source": "REPLACE_WITH_REFERENCE_SOURCE"
+    },
+    "eur_jpy": {
+      "market_id": null,
+      "price": null,
+      "asof_utc": "REPLACE_WITH_SOURCE_UTC_TIMESTAMP",
+      "source": "REPLACE_WITH_REFERENCE_SOURCE"
+    },
+    "eur_gbp": {
+      "market_id": null,
+      "price": null,
+      "asof_utc": "REPLACE_WITH_SOURCE_UTC_TIMESTAMP",
+      "source": "REPLACE_WITH_REFERENCE_SOURCE"
+    },
+    "eur_chf": {
+      "market_id": null,
+      "price": null,
+      "asof_utc": "REPLACE_WITH_SOURCE_UTC_TIMESTAMP",
+      "source": "REPLACE_WITH_REFERENCE_SOURCE"
+    },
+    "eur_cny": {
+      "market_id": null,
+      "price": null,
+      "asof_utc": "REPLACE_WITH_SOURCE_UTC_TIMESTAMP",
+      "source": "REPLACE_WITH_REFERENCE_SOURCE"
+    },
+    "eur_hkd": {
+      "market_id": null,
+      "price": null,
+      "asof_utc": "REPLACE_WITH_SOURCE_UTC_TIMESTAMP",
+      "source": "REPLACE_WITH_REFERENCE_SOURCE"
+    },
+    "eur_aud": {
+      "market_id": null,
+      "price": null,
+      "asof_utc": "REPLACE_WITH_SOURCE_UTC_TIMESTAMP",
+      "source": "REPLACE_WITH_REFERENCE_SOURCE"
+    },
+    "btc_usdc": {
+      "market_id": null,
+      "price": null,
+      "asof_utc": "REPLACE_WITH_SOURCE_UTC_TIMESTAMP",
+      "source": "REPLACE_WITH_REFERENCE_SOURCE"
+    },
+    "eth_usdc": {
+      "market_id": null,
+      "price": null,
+      "asof_utc": "REPLACE_WITH_SOURCE_UTC_TIMESTAMP",
+      "source": "REPLACE_WITH_REFERENCE_SOURCE"
+    },
+    "bnb_usdc": {
+      "market_id": null,
+      "price": null,
+      "asof_utc": "REPLACE_WITH_SOURCE_UTC_TIMESTAMP",
+      "source": "REPLACE_WITH_REFERENCE_SOURCE"
+    }
+  }
+}
