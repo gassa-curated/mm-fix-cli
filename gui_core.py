@@ -13,7 +13,7 @@ from pathlib import Path
 import time
 import uuid
 
-from cli import Client, CommandError, parser, read_config, fresh_journal, top
+from cli import Client, CommandError, Turn, parser, read_config, fresh_journal, top
 from fix_codec import Message
 from fix_runtime import BPS, Book, Halt, dec, fmt
 from gui_funds import Funds
@@ -52,7 +52,14 @@ class Capture:
             self.service.notify_market(None, 'session_error', priority=True)
 
 
+# What a status report of an unchanged order still differs in: it is a report of
+# its own, not an execution.
+REPORT_ONLY = ('exec_id', 'exec_type', 'text')
+
+
 class GuiClient(Client):
+    urgent_roles = ('OE', 'MD')
+
     def __init__(self, service, *args, **kwargs):
         self.service = service
         super().__init__(*args, **kwargs)
@@ -124,6 +131,12 @@ class GuiClient(Client):
                 service.mark_dirty('orders', key)
             return
         super().track(msg)
+        if (role == 'DC' and top(msg, 584) and old.get('listed_open') and
+                service.ownership.get(row.get('cl_ord_id'), old.get('owner')) == old.get('owner') and
+                all(value is None or value == old.get(name) for name, value in row.items() if name not in REPORT_ONLY)):
+            # The periodic reconciliation confirms thousands of these at once:
+            # nothing to index, save or tell a market about.
+            return
         changed = any(value is not None and value != old.get(key) for key, value in row.items())
         row = {**old, **{k: v for k, v in row.items() if v is not None}}
         row['owner'] = service.ownership.get(row.get('cl_ord_id'), old.get('owner', 'external'))
@@ -579,13 +592,16 @@ class Service:
             self._order_refresh_versions = baseline
             try:
                 rows = await self.command(['orders'])
-                active = set()
+                active, turn = set(), Turn()
                 for event in rows:
+                    await turn.over()
                     if event['event'] == 'fix':
                         fields = {x['tag']: x['value'] for x in event['fields']}
                         if fields.get(37) not in (None, 'NONE') and fields.get(39) not in TERMINAL:
                             active.add(fields[37])
-                for oid, row in self.orders.items():
+                for oid in list(self.orders):
+                    await turn.over()
+                    row = self.orders[oid]  # As it is now: reports arrive in between.
                     if row.get('status') not in TERMINAL and row.get('oe_revision', 0) <= baseline.get(oid, 0):
                         listed = oid in active
                         if row.get('listed_open', True) != listed:

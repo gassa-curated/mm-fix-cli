@@ -6,6 +6,7 @@ import contextlib
 from collections import deque
 from dataclasses import asdict
 from datetime import datetime, timezone
+import functools
 import importlib.util
 import io
 import json
@@ -19,7 +20,7 @@ import sys
 import time
 
 from catalog import MetadataCollector, load_catalog, resolve_markets
-from fix_runtime import Halt, Journal, dec, uid
+from fix_runtime import MAX_QUEUED_MESSAGES, Halt, Journal, dec, uid
 from quickfix_adapter import DEFAULT_SDK, create_session_factory, load_sdk, request_identity
 
 HERE = Path(__file__).resolve().parent
@@ -28,6 +29,7 @@ TIFS = {'gtc': '1', 'ioc': '3', 'fok': '4'}
 FILTERS = {'all': '0', 'limit': '1', 'stop': '2'}
 TERMINAL = {'2', '4', '8', 'C'}
 RECEIVE_BATCH = 256
+SLICE_SECONDS = 0.003
 
 
 class CommandError(Halt):
@@ -61,6 +63,9 @@ def session_role(value):
     return value
 
 
+# Built once: building it looks up a translation file per argument, and while the
+# FIX thread is busy with received messages each lookup may wait for that thread.
+@functools.lru_cache(maxsize=None)
 def parser(shell=False):
     p = Parser(prog='curated', description=__doc__)
     if not shell:
@@ -210,7 +215,26 @@ class Output:
             self.file.close()
 
 
+class Turn:
+    """Long work on the event loop, in slices: over() lets every other task run
+    once this one has held the loop for SLICE_SECONDS."""
+    def __init__(self):
+        self.began = time.monotonic()
+
+    async def over(self):
+        if time.monotonic() - self.began < SLICE_SECONDS:
+            return False
+        await asyncio.sleep(0)
+        self.began = time.monotonic()
+        return True
+
+
 class Client:
+    # Sessions whose messages are handled before those already waiting on the
+    # others. Only for a track() that tells an older report from a newer one:
+    # the order of messages is then kept within a session, not between them.
+    urgent_roles = ()
+
     def __init__(self, cfg, config_dir, journal_path, output, timeout=15, *, allow_local=False):
         from testnet_smoke import validate_target
         if not (allow_local and cfg['connection']['host'] == '127.0.0.1' and not cfg.get('fix_config_file')):
@@ -245,20 +269,46 @@ class Client:
                  'value': '<redacted>' if tag in (95, 96, 553, 554) else value} for tag, value in msg.fields]}
 
     async def pump(self):
+        # An OrderMassStatusRequest (AF) answers with a report per open order,
+        # thousands at once. Whatever has already arrived shares one journal
+        # commit, and is worked through in slices: sessions in urgent_roles
+        # and requests waiting to be sent go between two slices.
+        urgent, rest = deque(), deque()
+
+        def sort():
+            while not self.queue.empty():
+                role, msg = self.queue.get_nowait()
+                (urgent if role in self.urgent_roles else rest).append((role, msg))
+            if len(urgent) + len(rest) > MAX_QUEUED_MESSAGES:
+                raise Halt('application receive backlog')
+
+        def take(source):
+            batch = [source.popleft() for _ in range(min(len(source), RECEIVE_BATCH))]
+            self.journal.record_all([('RX', {'session': role, 'fields': msg.fields})
+                                     for role, msg in batch if role != 'ERROR'])
+            return batch
+
+        def handle(batch):
+            for role, msg in batch:
+                if role == 'ERROR':
+                    raise Halt(msg)
+                self.receive(role, msg)
+
         try:
             while True:
-                # What has already arrived shares one journal commit: an
-                # OrderMassStatusRequest (AF) answers with a report per open
-                # order, thousands at once.
-                batch = [await self.queue.get()]
-                while len(batch) < RECEIVE_BATCH and not self.queue.empty():
-                    batch.append(self.queue.get_nowait())
-                self.journal.record_all([('RX', {'session': role, 'fields': msg.fields})
-                                         for role, msg in batch if role != 'ERROR'])
-                for role, msg in batch:
-                    if role == 'ERROR':
-                        raise Halt(msg)
-                    self.receive(role, msg)
+                if not rest:
+                    role, msg = await self.queue.get()
+                    (urgent if role in self.urgent_roles else rest).append((role, msg))
+                sort()
+                while urgent:
+                    handle(take(urgent))
+                turn = Turn()
+                for item in take(rest) if rest else ():
+                    if await turn.over():
+                        sort()
+                        while urgent:
+                            handle(take(urgent))
+                    handle([item])
                 await asyncio.sleep(0)
         except asyncio.CancelledError:
             raise
@@ -595,7 +645,10 @@ class Client:
             request = spot(m.mass_status(symbol=args.symbol, side=args.side, order_type_filter=FILTERS[args.type], market_id=market.market_id if market else None), m)
             rows = await self.exchange('DC', request, lambda msg: top(msg, 35) == '8' and top(msg, 584) == request.get(584), lambda rows: top(rows[-1], 912) == 'Y')
             # Empty AF is an ExecType I report with OrdStatus 8, not a rejected order.
-            self.report(rows, 'DC')
+            turn = Turn()
+            for row in rows:
+                self.report([row], 'DC')
+                await turn.over()
             self.output.emit('orders', count=sum(top(row, 37) != 'NONE' for row in rows))
         elif command in ('snapshot', 'subscribe'):
             markets = await self.selection(args)
