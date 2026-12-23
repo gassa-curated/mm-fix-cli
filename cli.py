@@ -3,6 +3,7 @@
 import argparse
 import asyncio
 import contextlib
+import contextvars
 from collections import deque
 from dataclasses import asdict
 from datetime import datetime, timezone
@@ -30,6 +31,7 @@ FILTERS = {'all': '0', 'limit': '1', 'stop': '2'}
 TERMINAL = {'2', '4', '8', 'C'}
 RECEIVE_BATCH = 256
 SLICE_SECONDS = 0.003
+SEND_BATCH = 32
 
 
 class CommandError(Halt):
@@ -227,6 +229,15 @@ class Turn:
         await asyncio.sleep(0)
         self.began = time.monotonic()
         return True
+
+
+class Outgoing:
+    """A request waiting to be sent. turn: its final checks may run. checked:
+    they passed (True), or it is not to be sent. sent: it is on its way."""
+    def __init__(self, role, session, request):
+        self.role, self.session, self.request = role, session, request
+        loop = asyncio.get_running_loop()
+        self.turn, self.checked, self.sent = loop.create_future(), loop.create_future(), loop.create_future()
 
 
 class Client:
@@ -473,26 +484,95 @@ class Client:
     async def before_send(self, role, request):
         """Override to recheck order controls after pacing, just before I/O."""
 
-    async def send(self, role, request):
-        session = await self.connect(role)
+    def before_transmit(self):
+        """Override to make what before_send recorded durable, for all the
+        requests about to be sent together."""
+
+    def _pace(self):
         rate = float(self.cfg.get('max_application_messages_per_second', 0))
         if not math.isfinite(rate) or rate < 0:
             raise CommandError('max_application_messages_per_second must be finite and nonnegative; 0 disables local pacing')
-        async with self.send_lock:
-            if rate:
-                await asyncio.sleep(max(0, self.last_send + 1 / rate - time.monotonic()))
+        return rate
+
+    async def send(self, role, request):
+        """Requests waiting at the same time are checked, recorded and sent
+        together, in the order they came: each on its own would wait for the
+        disk writes of all those before it."""
+        session = await self.connect(role)
+        self._pace()
+        if not hasattr(self, '_outgoing'):
+            self._outgoing, self._sender = deque(), None
+        item = Outgoing(role, session, request)
+        self._outgoing.append(item)
+        if self._sender is None or self._sender.done():
+            # Of no request in particular, so not in this one's context.
+            self._sender = contextvars.Context().run(asyncio.create_task, self._send_waiting())
+        try:
+            await item.turn
             if self.failure or self.closing:
                 raise Halt(self.failure or 'Client is closing')
             await self.before_send(role, request)
             for waiter in self.waiters:
                 if waiter.get('request') is request:
                     waiter['sending'] = True
-            self.last_send = time.monotonic()
-            await session.send_request(request)
+            item.checked.set_result(True)
+            # Cancelled from here on, it is sent all the same.
+            await item.sent
+        finally:
+            if item in self._outgoing:
+                self._outgoing.remove(item)
+            if not item.checked.done():
+                item.checked.set_result(False)
+
+    async def _send_waiting(self):
+        while self._outgoing:
+            async with self.send_lock:
+                rate = self._pace()
+                if rate:
+                    await asyncio.sleep(max(0, self.last_send + 1 / rate - time.monotonic()))
+                batch = [self._outgoing.popleft() for _ in range(min(len(self._outgoing), 1 if rate else SEND_BATCH))]
+                for item in batch:
+                    if not item.turn.done():
+                        item.turn.set_result(None)
+                ready = [item for item in batch if await item.checked]
+                if not ready:
+                    continue
+                self.last_send = time.monotonic()
+                try:
+                    self.before_transmit()
+                    for session in dict.fromkeys(item.session for item in ready):
+                        await self._transmit(session, [item for item in ready if item.session is session])
+                except BaseException as exc:
+                    for item in ready:
+                        if not item.sent.done():
+                            item.sent.set_exception(Halt('Sending stopped: ' + (str(exc) or type(exc).__name__)))
+                            item.sent.exception()  # Its request may have been cancelled.
+                    if not isinstance(exc, Exception):
+                        raise
+
+    async def _transmit(self, session, items):
+        requests = [item.request for item in items]
+        if hasattr(session, 'send_requests'):
+            errors = await session.send_requests(requests)
+        else:
+            errors = []
+            for request in requests:
+                try:
+                    errors.append(await session.send_request(request))
+                except Exception as exc:
+                    errors.append(exc)
+        for item, error in zip(items, errors):
             if hasattr(session, 'request_sequence'):
                 for waiter in self.waiters:
-                    if waiter.get('request') is request:
-                        waiter['sequence'] = session.request_sequence(request)
+                    if waiter.get('request') is item.request:
+                        waiter['sequence'] = session.request_sequence(item.request)
+            if item.sent.done():
+                continue
+            if error is None:
+                item.sent.set_result(None)
+            else:
+                item.sent.set_exception(error)
+                item.sent.exception()
 
     async def exchange(self, role, request, accept, done=lambda rows: True):
         await self.connect(role)

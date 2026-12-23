@@ -1,7 +1,7 @@
 """Shared FIX connection, durable operations and isolated script ownership."""
 import asyncio
+import contextvars
 from collections import deque
-from contextvars import ContextVar
 from dataclasses import asdict
 from datetime import datetime, timezone
 import hashlib
@@ -21,8 +21,8 @@ from gui_funds import Funds
 HERE = Path(__file__).resolve().parent
 TERMINAL = {'2', '4', '8', 'C'}
 STATUS = {'0': 'New', '1': 'Partially filled', '2': 'Filled', '4': 'Cancelled', '8': 'Rejected', 'A': 'Pending', '6': 'Pending cancel', 'C': 'Expired'}
-COMMAND_SCOPE = ContextVar('curated_gui_command', default=None)
-OPERATION_SCOPE = ContextVar('curated_gui_operation', default=None)
+COMMAND_SCOPE = contextvars.ContextVar('curated_gui_command', default=None)
+OPERATION_SCOPE = contextvars.ContextVar('curated_gui_operation', default=None)
 
 
 def utc():
@@ -51,6 +51,10 @@ class Capture:
             self.service.log('error', data['error'])
             self.service.notify_market(None, 'session_error', priority=True)
 
+
+# Requests a script sends many of at once: they share their saves.
+QUOTING = ('order', 'cancel')
+SAVE_SECONDS = 0.003
 
 # What a status report of an unchanged order still differs in: it is a report of
 # its own, not an execution.
@@ -162,7 +166,7 @@ class GuiClient(Client):
             op['symbol'], op['side'] = order['symbol'], order['side']
             self.service.ownership[order['cl_ord_id']] = op.get('job_id') or 'manual'
             self.service.mark_dirty('ownership', order['cl_ord_id'])
-            self.service.save()
+            self.service.save_soon()
         return order
 
     async def before_send(self, role, request):
@@ -176,7 +180,11 @@ class GuiClient(Client):
                 if op['kind'] == 'order':
                     self.service.prepare_order(op, reserve=False)
                 op.update(request_cl_ord_id=request.get(11), phase='sending', submitted_at=utc())
-            self.service.save()
+            self.service.mark_dirty('operations', op['id'])
+
+    def before_transmit(self):
+        # An order is known to be on its way before it can be.
+        self.service.save()
 
     async def exchange(self, role, request, accept, done=lambda rows: True):
         started = time.perf_counter_ns()
@@ -198,7 +206,7 @@ class GuiClient(Client):
                     reject_reason=top(rows[-1], 532), total_affected_orders=top(rows[-1], 533))
             rejected = top(rows[-1], 35) in ('9', 'j', '3') or top(rows[-1], 150) == '8' or (top(rows[-1], 35)=='r' and top(rows[-1], 531)=='0')
             op['phase'] = 'rejected' if rejected else 'acknowledged'
-            self.service.save()
+            self.service.save_soon()
         return rows
 
 
@@ -274,14 +282,44 @@ class Service:
         self.refresh_error = None
         self.save()
 
-    def save(self):
-        # Only changed records are serialized. Historical orders/operations are
-        # never copied or rewritten as part of submitting the next request.
+    def save_soon(self):
+        """Save within a few milliseconds, in one commit with whatever else
+        changes until then. Returns a future: done once it is durable. For what
+        may be lost in a crash; before_transmit saves what may not."""
+        self._mark_active()
+        pending = getattr(self, '_save_pending', None)
+        if pending is None or pending.done():
+            loop = asyncio.get_running_loop()
+            pending = self._save_pending = loop.create_future()
+
+            def flush():
+                error = None
+                try:
+                    self.save()
+                except Exception as exc:
+                    # Still marked as changed: the next save includes it.
+                    error = exc
+                if pending.done():
+                    return
+                if error is None:
+                    pending.set_result(None)
+                else:
+                    pending.set_exception(error)
+                    pending.exception()  # Not every caller waits for it.
+            loop.call_later(SAVE_SECONDS, flush, context=contextvars.Context())
+        return pending
+
+    def _mark_active(self):
         active = OPERATION_SCOPE.get()
         scope = COMMAND_SCOPE.get()
         op = scope['operation'] if scope and scope['service'] is self and scope['active'] else active[1] if active and active[0] is self else None
         if op:
             self.mark_dirty('operations', op['id'])
+
+    def save(self):
+        # Only changed records are serialized. Historical orders/operations are
+        # never copied or rewritten as part of submitting the next request.
+        self._mark_active()
         for name in ('jobs', 'profiles'):
             for key, value in getattr(self, name).items():
                 encoded = json.dumps(value, default=str, separators=(',', ':'))
@@ -297,6 +335,9 @@ class Service:
         if changes or self._logs_dirty:
             self.store.save_changes(changes, logs=list(self.logs) if self._logs_dirty else None)
             self._dirty.clear(); self._logs_dirty = False
+        pending = getattr(self, '_save_pending', None)
+        if pending is not None and not pending.done():
+            pending.set_result(None)
 
     def log(self, level, message, job_id=None):
         row = dict(at=utc(), level=level, message=str(message)[:1500], job_id=job_id)
@@ -639,7 +680,10 @@ class Service:
                   fingerprint=fingerprint, status='queued', created_at=utc(), ack_ms=None)
         self.operations[request_id] = op
         self.mark_dirty('operations', request_id)
-        self.save()
+        if kind in QUOTING:
+            self.save_soon()
+        else:
+            self.save()
         task = asyncio.create_task(self.perform(op))
         self.tasks[request_id] = task
         task.add_done_callback(lambda _: self.tasks.pop(request_id, None))
@@ -648,11 +692,16 @@ class Service:
     async def perform(self, op):
         token = OPERATION_SCOPE.set((self, op))
         op.update(status='running', started_at=utc())
-        self.save()
+        interrupted = False
+        if op['kind'] in QUOTING:
+            self.save_soon()
+        else:
+            self.save()
         try:
             result = await self.dispatch(op)
             op.update(status='completed', result=result)
         except asyncio.CancelledError:
+            interrupted = True
             unknown = op.get('phase') in ('sending', 'submitting', 'confirming')
             op.update(status='unknown' if unknown else 'failed',
                       error='Operation task was interrupted; awaiting reconciliation' if unknown else 'Operation task was interrupted before completion')
@@ -663,8 +712,13 @@ class Service:
             self.log('error', str(exc), op.get('job_id'))
         finally:
             op['finished_at'] = utc()
-            self.save()
-            OPERATION_SCOPE.reset(token)
+            try:
+                if op['kind'] in QUOTING and not interrupted:
+                    await self.save_soon()
+                else:
+                    self.save()
+            finally:
+                OPERATION_SCOPE.reset(token)
 
     async def dispatch(self, op):
         kind, p = op['kind'], op['payload']
