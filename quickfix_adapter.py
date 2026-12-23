@@ -16,7 +16,7 @@ from dataclasses import replace
 from pathlib import Path
 
 from fix_codec import Message
-from fix_runtime import Halt, timestamp
+from fix_runtime import MAX_QUEUED_MESSAGES, Halt, timestamp
 
 LOG = logging.getLogger("curated-quickfix")
 DEFAULT_SDK = Path(__file__).resolve().parent / "upstream" / "examples" / "python"
@@ -305,7 +305,7 @@ def create_session_factory(cfg, config_dir, journal_path, *, cancel_on_disconnec
         def deliver(self, role, message):
             if self.closing:
                 return
-            if role != "ERROR" and self.queue.qsize() > 4096:
+            if role != "ERROR" and self.queue.qsize() > MAX_QUEUED_MESSAGES:
                 self.trip("application receive backlog")
                 return
             self.queue.put_nowait((role, message))

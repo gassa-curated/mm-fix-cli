@@ -27,6 +27,7 @@ ORDER_TYPES = {'limit': '2', 'stop': '3', 'stop-limit': '4', 'mit': 'J'}
 TIFS = {'gtc': '1', 'ioc': '3', 'fok': '4'}
 FILTERS = {'all': '0', 'limit': '1', 'stop': '2'}
 TERMINAL = {'2', '4', '8', 'C'}
+RECEIVE_BATCH = 256
 
 
 class CommandError(Halt):
@@ -246,34 +247,45 @@ class Client:
     async def pump(self):
         try:
             while True:
-                role, msg = await self.queue.get()
-                if role == 'ERROR':
-                    raise Halt(msg)
-                self.journal.record('RX', {'session': role, 'fields': msg.fields})
-                self.history.append((role, msg))
-                self.track(msg)
-                if self.watching and self.matches(role, msg, self.watching):
-                    self.output.emit('fix', **self.event(role, msg))
-                if top(msg, 35) in ('j', '3'):
-                    waiter = self.reject_waiter(role, msg)
-                    if waiter is None:
-                        self.output.emit('unmatched-reject', **self.event(role, msg))
-                    else:
-                        # A correlated reject is a final reply even when the
-                        # ordinary collector expects multiple AF/MD fragments.
-                        waiter['rows'].append(msg)
-                        waiter['future'].set_result(waiter['rows'])
-                    continue
-                for waiter in list(self.waiters):
-                    if not waiter['future'].done() and waiter['role'] == role:
-                        if waiter['accept'](msg):
-                            waiter['rows'].append(msg)
-                            if waiter['done'](waiter['rows']):
-                                waiter['future'].set_result(waiter['rows'])
+                # What has already arrived shares one journal commit: an
+                # OrderMassStatusRequest (AF) answers with a report per open
+                # order, thousands at once.
+                batch = [await self.queue.get()]
+                while len(batch) < RECEIVE_BATCH and not self.queue.empty():
+                    batch.append(self.queue.get_nowait())
+                self.journal.record_all([('RX', {'session': role, 'fields': msg.fields})
+                                         for role, msg in batch if role != 'ERROR'])
+                for role, msg in batch:
+                    if role == 'ERROR':
+                        raise Halt(msg)
+                    self.receive(role, msg)
+                await asyncio.sleep(0)
         except asyncio.CancelledError:
             raise
         except Exception as exc:
             self.fail(str(exc))
+
+    def receive(self, role, msg):
+        self.history.append((role, msg))
+        self.track(msg)
+        if self.watching and self.matches(role, msg, self.watching):
+            self.output.emit('fix', **self.event(role, msg))
+        if top(msg, 35) in ('j', '3'):
+            waiter = self.reject_waiter(role, msg)
+            if waiter is None:
+                self.output.emit('unmatched-reject', **self.event(role, msg))
+            else:
+                # A correlated reject is a final reply even when the
+                # ordinary collector expects multiple AF/MD fragments.
+                waiter['rows'].append(msg)
+                waiter['future'].set_result(waiter['rows'])
+            return
+        for waiter in list(self.waiters):
+            if not waiter['future'].done() and waiter['role'] == role:
+                if waiter['accept'](msg):
+                    waiter['rows'].append(msg)
+                    if waiter['done'](waiter['rows']):
+                        waiter['future'].set_result(waiter['rows'])
 
     def fail(self, reason, *, announce=True):
         self.failure = str(reason)
@@ -450,7 +462,7 @@ class Client:
             self.pending_requests.add(request_id)
         try:
             await self.send(role, request)
-            rows = await asyncio.wait_for(future, self.timeout)
+            rows = await self.answer(waiter)
             if mutates:
                 self.pending_requests.discard(request_id)
             return rows
@@ -469,6 +481,17 @@ class Client:
                 # A session can fail while this request is still rate queued;
                 # send() then raises before the failed future is awaited.
                 future.exception()
+
+    async def answer(self, waiter):
+        """The waiter's rows. The timeout is for silence: an answer of many
+        messages may take longer than it while they keep arriving."""
+        while True:
+            received = len(waiter['rows'])
+            done, _ = await asyncio.wait({waiter['future']}, timeout=self.timeout)
+            if done:
+                return waiter['future'].result()
+            if len(waiter['rows']) == received:
+                raise asyncio.TimeoutError
 
     async def metadata(self, refresh=False):
         if self.markets and not refresh:
