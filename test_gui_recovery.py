@@ -9,7 +9,7 @@ import unittest
 from unittest.mock import AsyncMock, Mock, patch
 
 from catalog import Market
-from gui_core import Capture, GuiClient, OPERATION_SCOPE, Service
+from gui_core import Capture, GuiClient, OPERATION_SCOPE, RECOVER_AT_ONCE, RECOVER_SECONDS, Service
 from test_gui_pipeline import MemoryStore, make_service, operation, wait_until
 
 
@@ -260,18 +260,21 @@ class RecoveryTests(unittest.IsolatedAsyncioTestCase):
         service = self.service
         self.running_job()
         service.connected, service.fix.failure = True, None
-        pending = [unresolved(service, 'order-' + str(index)) for index in range(20)]
+        pending = [unresolved(service, 'order-' + str(index)) for index in range(RECOVER_AT_ONCE + 4)]
         manual = unresolved(service, 'manual', job=None)
         transfer = unresolved(service, 'transfer', kind='transfer')
         mass = unresolved(service, 'mass', kind='script_mass_cancel')
         visited = []
-        async def reconcile(op):
+        async def reconcile(op, refresh):
+            self.assertFalse(refresh)
             self.assertEqual(OPERATION_SCOPE.get(), (service, op))
             visited.append(op['id'])
             op.update(status='completed', phase='reconciled')
         service.reconcile_operation = AsyncMock(side_effect=reconcile)
+        service.refresh_orders = AsyncMock()
         await service.recover_unknown_operations()
-        self.assertEqual(len(visited), 16)
+        self.assertEqual(service.refresh_orders.await_count, 1)
+        self.assertEqual(len(visited), RECOVER_AT_ONCE)
         self.assertTrue(set(visited).issubset({op['id'] for op in pending}))
         self.assertEqual(sum(op['status'] == 'unknown' for op in pending), 4)
         self.assertTrue(all(op['status'] == 'unknown' for op in (manual, transfer, mass)))
@@ -288,6 +291,7 @@ class RecoveryTests(unittest.IsolatedAsyncioTestCase):
         op.update(reservation_id=op['id'], funding_reservation=reserve)
         service.funding_reservations[op['id']] = reserve
         service.reconcile_operation = AsyncMock(side_effect=TimeoutError('mock status timeout'))
+        service.refresh_orders = AsyncMock()
         await service.recover_unknown_operations()
         self.assertEqual(service.reconcile_operation.await_count, 1)
         self.assertEqual(op['status'], 'unknown')
@@ -304,8 +308,10 @@ class RecoveryTests(unittest.IsolatedAsyncioTestCase):
         for index in range(20):
             unresolved(service, 'pending-' + str(index))
         visited, now = [], [100.0]
-        async def fail(op):
+        service.refresh_orders = AsyncMock()
+        async def fail(op, refresh):
             visited.append(op['id'])
+            now[0] += RECOVER_SECONDS / 16
             raise TimeoutError('mock status still unavailable')
         service.reconcile_operation = AsyncMock(side_effect=fail)
         # The real poll interval is eight seconds, so retries are eligible
@@ -318,6 +324,29 @@ class RecoveryTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(len(set(visited)), 20)
         self.assertTrue(all(op['status'] == 'unknown' for op in service.operations.values()))
 
+    async def test_open_orders_that_cannot_be_read_keep_every_outcome_unknown_and_back_off(self):
+        service = self.service
+        self.running_job()
+        service.connected, service.fix.failure = True, None
+        pending = [unresolved(service, 'pending-' + str(index)) for index in range(3)]
+        service.refresh_orders = AsyncMock(side_effect=TimeoutError('mock orders timeout'))
+        service.command = AsyncMock()
+        await service.recover_unknown_operations()
+        await service.recover_unknown_operations()
+        self.assertEqual(service.refresh_orders.await_count, 1)
+        service.command.assert_not_awaited()
+        for op in pending:
+            self.assertEqual(op['status'], 'unknown')
+            saved = service.store.saved['operations'][op['id']]
+            self.assertEqual(saved['reconciliation_error'], 'mock orders timeout')
+
+    async def test_nothing_unknown_reads_no_orders(self):
+        service = self.service
+        service.connected, service.fix.failure = True, None
+        service.refresh_orders = AsyncMock()
+        await service.recover_unknown_operations()
+        service.refresh_orders.assert_not_awaited()
+
     async def test_recovery_uses_only_status_queries_and_clears_confirmed_original_operation(self):
         service = self.service
         self.running_job()
@@ -326,7 +355,6 @@ class RecoveryTests(unittest.IsolatedAsyncioTestCase):
         service.fix.pending_requests.add(op['request_cl_ord_id'])
         sent = []
         async def snapshot():
-            self.assertEqual(OPERATION_SCOPE.get(), (service, op))
             sent.append('AF')
         async def status(args, operation=None):
             self.assertEqual(OPERATION_SCOPE.get(), (service, op))

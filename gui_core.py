@@ -18,6 +18,8 @@ from fix_codec import Message
 from fix_runtime import BPS, Book, Halt, dec, fmt
 from gui_funds import Funds
 
+# One pass over the uncertain requests: at most this many, begun within this long.
+RECOVER_AT_ONCE, RECOVER_SECONDS = 200, 8
 HERE = Path(__file__).resolve().parent
 TERMINAL = {'2', '4', '8', 'C'}
 STATUS = {'0': 'New', '1': 'Partially filled', '2': 'Filled', '4': 'Cancelled', '8': 'Rejected', 'A': 'Pending', '6': 'Pending cancel', 'C': 'Expired'}
@@ -784,7 +786,7 @@ class Service:
         return dict(already_terminal=True, order_id=order_id, status=confirmed['status'],
                     confirmation_source=source)
 
-    async def reconcile_operation(self, previous):
+    async def reconcile_operation(self, previous, refresh=True):
         # Reconciliation updates the original operation across nested saves.
         # Its context must remain active until all final state is persisted.
         if previous['kind'] == 'transfer' and previous.get('transfer'):
@@ -793,7 +795,8 @@ class Service:
             from gui_mass_cancel import reconcile
             return await reconcile(self, previous)
         elif previous['kind'] in ('order', 'cancel'):
-            await self.refresh_orders()
+            if refresh:
+                await self.refresh_orders()
             response = previous.get('fix_response') or {}
             target = response.get('order_id') or previous.get('cl_ord_id')
             if not target and previous['kind'] == 'cancel':
@@ -913,14 +916,31 @@ class Service:
                       and self.operations[key].get('job_id') in self.job_tasks
                       and not self.job_tasks[self.operations[key]['job_id']].done()
                       and time.monotonic() >= attempts.get(key, 0)],
-                            key=lambda op: (attempts.get(op['id'], 0), op['id']))[:16]
+                            key=lambda op: (attempts.get(op['id'], 0), op['id']))[:RECOVER_AT_ONCE]
+        if not candidates:
+            return
+        # All open orders once for the whole pass: with tens of thousands of
+        # them it takes seconds. Each request's own status decides its outcome.
+        try:
+            await self.refresh_orders()
+        except Exception as exc:
+            for previous in candidates:
+                attempts[previous['id']] = time.monotonic() + 8
+                previous['reconciliation_error'] = str(exc)
+                previous['last_reconciliation_at'] = utc()
+                self.mark_dirty('operations', previous['id'])
+            self.save()
+            return
+        began = time.monotonic()
         for previous in candidates:
             if self.closing or not self.connected or not self.fix or self.fix.failure:
+                break
+            if time.monotonic() - began >= RECOVER_SECONDS:
                 break
             attempts[previous['id']] = time.monotonic() + 8
             token = OPERATION_SCOPE.set((self, previous))
             try:
-                await self.reconcile_operation(previous)
+                await self.reconcile_operation(previous, refresh=False)
                 attempts.pop(previous['id'], None)
                 self.notify_market(previous.get('symbol') or previous.get('payload', {}).get('symbol'),
                                    'uncertain_request_reconciled', priority=True)
