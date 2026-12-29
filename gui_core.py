@@ -1,7 +1,7 @@
 """Shared FIX connection, durable operations and isolated script ownership."""
 import asyncio
+import contextvars
 from collections import deque
-from contextvars import ContextVar
 from dataclasses import asdict
 from datetime import datetime, timezone
 import hashlib
@@ -13,16 +13,18 @@ from pathlib import Path
 import time
 import uuid
 
-from cli import Client, CommandError, parser, read_config, fresh_journal, top
+from cli import Client, CommandError, Turn, parser, read_config, fresh_journal, top
 from fix_codec import Message
 from fix_runtime import BPS, Book, Halt, dec, fmt
 from gui_funds import Funds
 
+# One pass over the uncertain requests: at most this many, begun within this long.
+RECOVER_AT_ONCE, RECOVER_SECONDS = 200, 8
 HERE = Path(__file__).resolve().parent
 TERMINAL = {'2', '4', '8', 'C'}
 STATUS = {'0': 'New', '1': 'Partially filled', '2': 'Filled', '4': 'Cancelled', '8': 'Rejected', 'A': 'Pending', '6': 'Pending cancel', 'C': 'Expired'}
-COMMAND_SCOPE = ContextVar('curated_gui_command', default=None)
-OPERATION_SCOPE = ContextVar('curated_gui_operation', default=None)
+COMMAND_SCOPE = contextvars.ContextVar('curated_gui_command', default=None)
+OPERATION_SCOPE = contextvars.ContextVar('curated_gui_operation', default=None)
 
 
 def utc():
@@ -52,7 +54,18 @@ class Capture:
             self.service.notify_market(None, 'session_error', priority=True)
 
 
+# Requests a script sends many of at once: they share their saves.
+QUOTING = ('order', 'cancel')
+SAVE_SECONDS = 0.003
+
+# What a status report of an unchanged order still differs in: it is a report of
+# its own, not an execution.
+REPORT_ONLY = ('exec_id', 'exec_type', 'text')
+
+
 class GuiClient(Client):
+    urgent_roles = ('OE', 'MD')
+
     def __init__(self, service, *args, **kwargs):
         self.service = service
         super().__init__(*args, **kwargs)
@@ -124,6 +137,12 @@ class GuiClient(Client):
                 service.mark_dirty('orders', key)
             return
         super().track(msg)
+        if (role == 'DC' and top(msg, 584) and old.get('listed_open') and
+                service.ownership.get(row.get('cl_ord_id'), old.get('owner')) == old.get('owner') and
+                all(value is None or value == old.get(name) for name, value in row.items() if name not in REPORT_ONLY)):
+            # The periodic reconciliation confirms thousands of these at once:
+            # nothing to index, save or tell a market about.
+            return
         changed = any(value is not None and value != old.get(key) for key, value in row.items())
         row = {**old, **{k: v for k, v in row.items() if v is not None}}
         row['owner'] = service.ownership.get(row.get('cl_ord_id'), old.get('owner', 'external'))
@@ -149,7 +168,7 @@ class GuiClient(Client):
             op['symbol'], op['side'] = order['symbol'], order['side']
             self.service.ownership[order['cl_ord_id']] = op.get('job_id') or 'manual'
             self.service.mark_dirty('ownership', order['cl_ord_id'])
-            self.service.save()
+            self.service.save_soon()
         return order
 
     async def before_send(self, role, request):
@@ -163,7 +182,11 @@ class GuiClient(Client):
                 if op['kind'] == 'order':
                     self.service.prepare_order(op, reserve=False)
                 op.update(request_cl_ord_id=request.get(11), phase='sending', submitted_at=utc())
-            self.service.save()
+            self.service.mark_dirty('operations', op['id'])
+
+    def before_transmit(self):
+        # An order is known to be on its way before it can be.
+        self.service.save()
 
     async def exchange(self, role, request, accept, done=lambda rows: True):
         started = time.perf_counter_ns()
@@ -185,7 +208,7 @@ class GuiClient(Client):
                     reject_reason=top(rows[-1], 532), total_affected_orders=top(rows[-1], 533))
             rejected = top(rows[-1], 35) in ('9', 'j', '3') or top(rows[-1], 150) == '8' or (top(rows[-1], 35)=='r' and top(rows[-1], 531)=='0')
             op['phase'] = 'rejected' if rejected else 'acknowledged'
-            self.service.save()
+            self.service.save_soon()
         return rows
 
 
@@ -261,14 +284,44 @@ class Service:
         self.refresh_error = None
         self.save()
 
-    def save(self):
-        # Only changed records are serialized. Historical orders/operations are
-        # never copied or rewritten as part of submitting the next request.
+    def save_soon(self):
+        """Save within a few milliseconds, in one commit with whatever else
+        changes until then. Returns a future: done once it is durable. For what
+        may be lost in a crash; before_transmit saves what may not."""
+        self._mark_active()
+        pending = getattr(self, '_save_pending', None)
+        if pending is None or pending.done():
+            loop = asyncio.get_running_loop()
+            pending = self._save_pending = loop.create_future()
+
+            def flush():
+                error = None
+                try:
+                    self.save()
+                except Exception as exc:
+                    # Still marked as changed: the next save includes it.
+                    error = exc
+                if pending.done():
+                    return
+                if error is None:
+                    pending.set_result(None)
+                else:
+                    pending.set_exception(error)
+                    pending.exception()  # Not every caller waits for it.
+            loop.call_later(SAVE_SECONDS, flush, context=contextvars.Context())
+        return pending
+
+    def _mark_active(self):
         active = OPERATION_SCOPE.get()
         scope = COMMAND_SCOPE.get()
         op = scope['operation'] if scope and scope['service'] is self and scope['active'] else active[1] if active and active[0] is self else None
         if op:
             self.mark_dirty('operations', op['id'])
+
+    def save(self):
+        # Only changed records are serialized. Historical orders/operations are
+        # never copied or rewritten as part of submitting the next request.
+        self._mark_active()
         for name in ('jobs', 'profiles'):
             for key, value in getattr(self, name).items():
                 encoded = json.dumps(value, default=str, separators=(',', ':'))
@@ -284,6 +337,9 @@ class Service:
         if changes or self._logs_dirty:
             self.store.save_changes(changes, logs=list(self.logs) if self._logs_dirty else None)
             self._dirty.clear(); self._logs_dirty = False
+        pending = getattr(self, '_save_pending', None)
+        if pending is not None and not pending.done():
+            pending.set_result(None)
 
     def log(self, level, message, job_id=None):
         row = dict(at=utc(), level=level, message=str(message)[:1500], job_id=job_id)
@@ -579,13 +635,16 @@ class Service:
             self._order_refresh_versions = baseline
             try:
                 rows = await self.command(['orders'])
-                active = set()
+                active, turn = set(), Turn()
                 for event in rows:
+                    await turn.over()
                     if event['event'] == 'fix':
                         fields = {x['tag']: x['value'] for x in event['fields']}
                         if fields.get(37) not in (None, 'NONE') and fields.get(39) not in TERMINAL:
                             active.add(fields[37])
-                for oid, row in self.orders.items():
+                for oid in list(self.orders):
+                    await turn.over()
+                    row = self.orders[oid]  # As it is now: reports arrive in between.
                     if row.get('status') not in TERMINAL and row.get('oe_revision', 0) <= baseline.get(oid, 0):
                         listed = oid in active
                         if row.get('listed_open', True) != listed:
@@ -623,7 +682,10 @@ class Service:
                   fingerprint=fingerprint, status='queued', created_at=utc(), ack_ms=None)
         self.operations[request_id] = op
         self.mark_dirty('operations', request_id)
-        self.save()
+        if kind in QUOTING:
+            self.save_soon()
+        else:
+            self.save()
         task = asyncio.create_task(self.perform(op))
         self.tasks[request_id] = task
         task.add_done_callback(lambda _: self.tasks.pop(request_id, None))
@@ -632,11 +694,16 @@ class Service:
     async def perform(self, op):
         token = OPERATION_SCOPE.set((self, op))
         op.update(status='running', started_at=utc())
-        self.save()
+        interrupted = False
+        if op['kind'] in QUOTING:
+            self.save_soon()
+        else:
+            self.save()
         try:
             result = await self.dispatch(op)
             op.update(status='completed', result=result)
         except asyncio.CancelledError:
+            interrupted = True
             unknown = op.get('phase') in ('sending', 'submitting', 'confirming')
             op.update(status='unknown' if unknown else 'failed',
                       error='Operation task was interrupted; awaiting reconciliation' if unknown else 'Operation task was interrupted before completion')
@@ -647,8 +714,13 @@ class Service:
             self.log('error', str(exc), op.get('job_id'))
         finally:
             op['finished_at'] = utc()
-            self.save()
-            OPERATION_SCOPE.reset(token)
+            try:
+                if op['kind'] in QUOTING and not interrupted:
+                    await self.save_soon()
+                else:
+                    self.save()
+            finally:
+                OPERATION_SCOPE.reset(token)
 
     async def dispatch(self, op):
         kind, p = op['kind'], op['payload']
@@ -784,7 +856,7 @@ class Service:
         return dict(already_terminal=True, order_id=order_id, status=confirmed['status'],
                     confirmation_source=source)
 
-    async def reconcile_operation(self, previous):
+    async def reconcile_operation(self, previous, refresh=True):
         # Reconciliation updates the original operation across nested saves.
         # Its context must remain active until all final state is persisted.
         if previous['kind'] == 'transfer' and previous.get('transfer'):
@@ -793,7 +865,8 @@ class Service:
             from gui_mass_cancel import reconcile
             return await reconcile(self, previous)
         elif previous['kind'] in ('order', 'cancel'):
-            await self.refresh_orders()
+            if refresh:
+                await self.refresh_orders()
             response = previous.get('fix_response') or {}
             target = response.get('order_id') or previous.get('cl_ord_id')
             if not target and previous['kind'] == 'cancel':
@@ -913,14 +986,31 @@ class Service:
                       and self.operations[key].get('job_id') in self.job_tasks
                       and not self.job_tasks[self.operations[key]['job_id']].done()
                       and time.monotonic() >= attempts.get(key, 0)],
-                            key=lambda op: (attempts.get(op['id'], 0), op['id']))[:16]
+                            key=lambda op: (attempts.get(op['id'], 0), op['id']))[:RECOVER_AT_ONCE]
+        if not candidates:
+            return
+        # All open orders once for the whole pass: with tens of thousands of
+        # them it takes seconds. Each request's own status decides its outcome.
+        try:
+            await self.refresh_orders()
+        except Exception as exc:
+            for previous in candidates:
+                attempts[previous['id']] = time.monotonic() + 8
+                previous['reconciliation_error'] = str(exc)
+                previous['last_reconciliation_at'] = utc()
+                self.mark_dirty('operations', previous['id'])
+            self.save()
+            return
+        began = time.monotonic()
         for previous in candidates:
             if self.closing or not self.connected or not self.fix or self.fix.failure:
+                break
+            if time.monotonic() - began >= RECOVER_SECONDS:
                 break
             attempts[previous['id']] = time.monotonic() + 8
             token = OPERATION_SCOPE.set((self, previous))
             try:
-                await self.reconcile_operation(previous)
+                await self.reconcile_operation(previous, refresh=False)
                 attempts.pop(previous['id'], None)
                 self.notify_market(previous.get('symbol') or previous.get('payload', {}).get('symbol'),
                                    'uncertain_request_reconciled', priority=True)

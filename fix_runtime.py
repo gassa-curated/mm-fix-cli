@@ -25,6 +25,9 @@ getcontext().prec = 60
 LOG = logging.getLogger("curated-mm")
 ZERO = Decimal("0")
 BPS = Decimal("10000")
+# One AF answer is a report per open order: 200 live orders per market on 50
+# markets is 10,000, on top of the live reports.
+MAX_QUEUED_MESSAGES = 65536
 MAX_STREAM_LINE = 16384
 _last_stamp_ms = 0
 
@@ -107,13 +110,17 @@ class Journal:
         previous.close()
 
     def record(self, kind, data):
-        text = json.dumps(data, default=str)
+        self.record_all([(kind, data)])
+
+    def record_all(self, rows):
+        """Several events in one commit, durable when this returns."""
+        texts = [(datetime.now(timezone.utc).isoformat(), kind, json.dumps(data, default=str))
+                 for kind, data in rows]
         if self.written >= self.limit:
             self._next_part()
-        self.db.execute("INSERT INTO events(utc,kind,data) VALUES(?,?,?)", (
-            datetime.now(timezone.utc).isoformat(), kind, text))
+        self.db.executemany("INSERT INTO events(utc,kind,data) VALUES(?,?,?)", texts)
         self.db.commit()
-        self.written += len(text)
+        self.written += sum(len(text) for _, _, text in texts)
 
     def close(self):
         self.db.close()
@@ -273,7 +280,7 @@ class Session:
                 elif kind == "5":
                     raise Halt("server Logout: " + str(msg.get(58)))
                 else:
-                    if self.queue.qsize() > 4096:
+                    if self.queue.qsize() > MAX_QUEUED_MESSAGES:
                         raise Halt("application receive backlog")
                     self.queue.put_nowait((self.role, msg))
         except asyncio.CancelledError:
